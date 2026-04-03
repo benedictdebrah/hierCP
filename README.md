@@ -13,7 +13,7 @@ HierCP: Hierarchical Changepoint Detection and Coherent Forecasting in R
 - **PELT-style pruning** for efficient changepoint search
 - **Level-aware penalties** for adaptive changepoint selection
 - **Coherent forecast reconciliation** using summing matrices and OLS
-- **Flexible last-segment modeling** (GM(1,1) or ARIMA)
+- **Adaptive forecasting**: XGBoost for full series (no changepoints), GM(1,1) or ARIMA for last segments
 
 The package is designed for applications in finance, retail, energy, and any domain where time series are organized in hierarchies (e.g., regions, product lines, portfolios).
 

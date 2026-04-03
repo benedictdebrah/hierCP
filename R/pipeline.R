@@ -1,4 +1,4 @@
-#' High-level pipeline: detect CPs, base-forecast, reconcile
+#' High-level pipeline: detect CPs, base-forecast (XGBoost/full series or GM(1,1)/ARIMA/last segment), reconcile
 #' @param Y T x p matrix (columns are series, bottom series first in columns 1:nb, then upper series)
 #' @param hierarchy hierarchy object from new_hierarchy()
 #' @param h forecast horizon
@@ -20,12 +20,18 @@ fit_forecast <- function(Y, hierarchy, h=6, strategy="topdown",
                                      soft_aggregate_window=soft_inherit_window, cost=cost)
   )
 
-  # bottom forecasts using last segments
+  # bottom forecasts using last segments or full series
   nb <- hierarchy$nb; S <- hierarchy$S
   yhatB <- matrix(NA_real_, nrow=h, ncol=nb)
   for (i in seq_len(nb)) {
-    seg <- last_segment(Y[,i], taus[[i]])
-    yhatB[,i] <- base_forecast_last_segment(seg, h=h, n_star=n_star)
+    if (length(taus[[i]]) == 0) {
+      # No changepoints: use XGBoost on full series
+      yhatB[,i] <- xgboost_forecast(Y[,i], h = h)
+    } else {
+      # Changepoints detected: use last segment with GM(1,1) or ARIMA
+      seg <- last_segment(Y[,i], taus[[i]])
+      yhatB[,i] <- base_forecast_last_segment(seg, h=h, n_star=n_star)
+    }
   }
 
   # structured regularization (shrink and reconcile)
