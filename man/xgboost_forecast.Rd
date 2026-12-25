@@ -2,23 +2,30 @@
 % Please edit documentation in R/xgboost_forecast.R
 \name{xgboost_forecast}
 \alias{xgboost_forecast}
-\title{XGBoost Forecasting for Full Series}
+\title{Recursive XGBoost forecast from lagged values}
 \usage{
 xgboost_forecast(y, h, lags = 1:5, nrounds = 100)
 }
 \arguments{
-\item{y}{Numeric vector of time series values}
+\item{y}{Numeric vector, longer than the largest lag.}
 
-\item{h}{Integer, forecast horizon}
+\item{h}{Forecast horizon.}
 
-\item{lags}{Integer vector of lag orders to use as features (default 1:5)}
+\item{lags}{Distinct positive integers: the lags used as features.}
 
-\item{nrounds}{Number of boosting rounds for XGBoost (default 100)}
+\item{nrounds}{Number of boosting rounds.}
 }
 \value{
-Numeric vector of length h with forecasts
+Numeric vector of \code{h} forecasts.
 }
 \description{
-Forecasts h steps ahead using XGBoost on the full time series.
-Uses lagged values as features for prediction.
+Requires the suggested package 'xgboost'. Tree models cannot predict outside
+the range of the training data, so trending series should be differenced
+first. Trees are grown with \code{tree_method = "exact"}; other tuning parameters
+are the 'xgboost' defaults.
+}
+\examples{
+\dontshow{if (requireNamespace("xgboost", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+xgboost_forecast(rep(c(0, 5, 2, 8), 15), h = 4, lags = 1:4)
+\dontshow{\}) # examplesIf}
 }

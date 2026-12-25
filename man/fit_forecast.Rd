@@ -2,32 +2,77 @@
 % Please edit documentation in R/pipeline.R
 \name{fit_forecast}
 \alias{fit_forecast}
-\title{High-level pipeline: detect CPs, base-forecast, reconcile}
+\title{Detect changepoints, forecast and reconcile}
 \usage{
 fit_forecast(
   Y,
   hierarchy,
   h = 6,
-  strategy = "topdown",
+  strategy = c("topdown", "bottomup", "independent"),
   eta = 0,
-  w = 20,
+  w = NULL,
   soft_inherit_window = 5,
-  cost = "mean",
-  n_star = 8,
+  cost = c("mean", "gaussian"),
+  n_star = 0,
   weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
   tune_lambda = TRUE,
-  reconciliation = "sum"
+  reconciliation = c("sum", "ols", "none"),
+  base_model = c("arima", "mean", "xgboost"),
+  betas = NULL,
+  min_seg_len = NULL
 )
 }
 \arguments{
-\item{Y}{T x p matrix (columns are series, bottom series first in columns 1:nb, then upper series)}
+\item{Y}{Numeric matrix with one column per series, ordered as the rows of
+the summing matrix (bottom series first).}
 
-\item{hierarchy}{hierarchy object from new_hierarchy()}
+\item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 
-\item{h}{forecast horizon}
+\item{h}{Forecast horizon.}
 
-\item{strategy}{"independent" | "topdown" | "bottomup"}
+\item{strategy}{Detection strategy: \code{"topdown"}, \code{"bottomup"} or
+\code{"independent"}. The first two are experimental; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}.}
+
+\item{eta}{Misalignment weight for the hierarchical strategies.}
+
+\item{w}{Deprecated and ignored.}
+
+\item{soft_inherit_window}{Filter window for the hierarchical strategies.}
+
+\item{cost}{\code{"mean"} or \code{"gaussian"}.}
+
+\item{n_star, base_model}{Forecasting model; see \code{n_star} and \code{model} in
+\code{\link[=base_forecast_last_segment]{base_forecast_last_segment()}}.}
+
+\item{weights, tune_lambda}{Passed to \code{\link[=structured_fit]{structured_fit()}}. With the default
+\code{tune_lambda = TRUE} forecasts are not shrunk.}
+
+\item{reconciliation}{\code{"sum"} (bottom-up), \code{"ols"}, or \code{"none"} (base
+forecasts of all series, generally not coherent).}
+
+\item{betas}{Penalties for \code{strategy = "independent"}; see
+\code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
+
+\item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
+}
+\value{
+List with
+\item{taus}{changepoints of each series;}
+\item{yhatB, yhatB_star}{bottom forecasts before and after shrinkage;}
+\item{ytilde}{h x (number of series) matrix of final forecasts;}
+\item{lambda}{shrinkage penalties;}
+\item{models}{model used for each series, \code{NA} if it was not forecast
+directly.}
 }
 \description{
-High-level pipeline: detect CPs, base-forecast, reconcile
+Detects changepoints in every series, forecasts each from the observations
+after its last changepoint, and combines the forecasts.
+}
+\examples{
+sim <- sim_hier_data(Tn = 80)
+hier <- new_hierarchy(sim$S, sim$levels)
+fit <- fit_forecast(sim$Y, hier, h = 3, strategy = "independent",
+                    betas = 2 * log(80) * c(1, 1, 1, 3), base_model = "mean")
+fit$taus
+fit$ytilde
 }

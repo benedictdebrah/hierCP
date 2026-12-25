@@ -2,17 +2,35 @@
 % Please edit documentation in R/base_models.R
 \name{base_forecast_last_segment}
 \alias{base_forecast_last_segment}
-\title{Choose base model based on segment length}
+\title{Forecast from the last segment}
 \usage{
-base_forecast_last_segment(x, h, n_star = 8)
+base_forecast_last_segment(
+  x,
+  h,
+  n_star = 0,
+  model = c("arima", "mean", "xgboost")
+)
 }
 \arguments{
-\item{x}{numeric vector}
+\item{x}{Numeric vector: the observations after the last changepoint.}
 
-\item{h}{horizon}
+\item{h}{Forecast horizon.}
 
-\item{n_star}{threshold for GM(1,1) vs ARIMA}
+\item{n_star}{GM(1,1) is used for positive segments of 4 to \code{n_star}
+observations. The default 0 never uses it.}
+
+\item{model}{\code{"arima"}, \code{"mean"} (segment mean) or \code{"xgboost"}, which needs
+the suggested package 'xgboost' and at least 10 observations; shorter
+segments use ARIMA.}
+}
+\value{
+Numeric vector of \code{h} forecasts, with the model used in attribute
+\code{"model"}.
 }
 \description{
-Choose base model based on segment length
+Uses GM(1,1) for short segments if requested through \code{n_star}, and \code{model}
+otherwise.
+}
+\examples{
+base_forecast_last_segment(c(5, 6, 7, 8, 9), h = 2, n_star = 8)
 }

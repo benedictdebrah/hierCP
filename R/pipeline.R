@@ -1,54 +1,95 @@
-#' High-level pipeline: detect CPs, base-forecast (XGBoost/full series or GM(1,1)/ARIMA/last segment), reconcile
-#' @param Y T x p matrix (columns are series, bottom series first in columns 1:nb, then upper series)
-#' @param hierarchy hierarchy object from new_hierarchy()
-#' @param h forecast horizon
-#' @param strategy "independent" | "topdown" | "bottomup"
+#' Detect changepoints, forecast and reconcile
+#'
+#' Detects changepoints in every series, forecasts each from the observations
+#' after its last changepoint, and combines the forecasts.
+#'
+#' @param Y Numeric matrix with one column per series, ordered as the rows of
+#'   the summing matrix (bottom series first).
+#' @param hierarchy Object from [new_hierarchy()].
+#' @param h Forecast horizon.
+#' @param strategy Detection strategy: `"topdown"`, `"bottomup"` or
+#'   `"independent"`. The first two are experimental; see [detect_cp_topdown()].
+#' @param eta Misalignment weight for the hierarchical strategies.
+#' @param w Deprecated and ignored.
+#' @param soft_inherit_window Filter window for the hierarchical strategies.
+#' @param cost `"mean"` or `"gaussian"`.
+#' @param n_star,base_model Forecasting model; see `n_star` and `model` in
+#'   [base_forecast_last_segment()].
+#' @param weights,tune_lambda Passed to [structured_fit()]. With the default
+#'   `tune_lambda = TRUE` forecasts are not shrunk.
+#' @param reconciliation `"sum"` (bottom-up), `"ols"`, or `"none"` (base
+#'   forecasts of all series, generally not coherent).
+#' @param betas Penalties for `strategy = "independent"`; see
+#'   [detect_cp_independent()].
+#' @param min_seg_len Minimum segment length; see [detect_cp_window()].
+#' @return List with
+#'   \item{taus}{changepoints of each series;}
+#'   \item{yhatB, yhatB_star}{bottom forecasts before and after shrinkage;}
+#'   \item{ytilde}{h x (number of series) matrix of final forecasts;}
+#'   \item{lambda}{shrinkage penalties;}
+#'   \item{models}{model used for each series, `NA` if it was not forecast
+#'     directly.}
+#' @examples
+#' sim <- sim_hier_data(Tn = 80)
+#' hier <- new_hierarchy(sim$S, sim$levels)
+#' fit <- fit_forecast(sim$Y, hier, h = 3, strategy = "independent",
+#'                     betas = 2 * log(80) * c(1, 1, 1, 3), base_model = "mean")
+#' fit$taus
+#' fit$ytilde
 #' @export
-fit_forecast <- function(Y, hierarchy, h=6, strategy="topdown",
-                         eta=0, w=20, soft_inherit_window=5,
-                         cost="mean", n_star=8,
-                         weights=c(bottom=0.6, mid=0.2, top=0.2),
-                         tune_lambda=TRUE,
-                         reconciliation="sum") {
+fit_forecast <- function(Y, hierarchy, h = 6,
+                         strategy = c("topdown", "bottomup", "independent"),
+                         eta = 0, w = NULL, soft_inherit_window = 5,
+                         cost = c("mean", "gaussian"), n_star = 0,
+                         weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
+                         tune_lambda = TRUE,
+                         reconciliation = c("sum", "ols", "none"),
+                         base_model = c("arima", "mean", "xgboost"),
+                         betas = NULL, min_seg_len = NULL) {
+  strategy <- match.arg(strategy)
+  cost <- match.arg(cost)
+  reconciliation <- match.arg(reconciliation)
+  base_model <- match.arg(base_model)
+  h <- check_horizon(h)
+  warn_window(w)
+  Y <- check_Y(Y, hierarchy$nt)
+  if (!is.null(betas) && strategy != "independent") {
+    stop("`betas` is only used with strategy = \"independent\".", call. = FALSE)
+  }
 
-  # detect cps
   taus <- switch(strategy,
-    independent = detect_cp_independent(Y, hierarchy$levels, w=w, cost=cost),
-    topdown     = detect_cp_topdown(Y, hierarchy, eta=eta, w=w,
-                                    soft_inherit_window=soft_inherit_window, cost=cost),
-    bottomup    = detect_cp_bottomup(Y, hierarchy, eta=eta, w=w,
-                                     soft_aggregate_window=soft_inherit_window, cost=cost)
+    independent = detect_cp_independent(Y, betas = betas, cost = cost,
+                                        min_seg_len = min_seg_len),
+    topdown = detect_cp_topdown(Y, hierarchy, eta = eta, cost = cost,
+                                soft_inherit_window = soft_inherit_window,
+                                min_seg_len = min_seg_len),
+    bottomup = detect_cp_bottomup(Y, hierarchy, eta = eta, cost = cost,
+                                  soft_aggregate_window = soft_inherit_window,
+                                  min_seg_len = min_seg_len)
   )
 
-  # bottom forecasts using last segments or full series
-  nb <- hierarchy$nb; S <- hierarchy$S
-  yhatB <- matrix(NA_real_, nrow=h, ncol=nb)
-  for (i in seq_len(nb)) {
-    if (length(taus[[i]]) == 0) {
-      # No changepoints: use XGBoost on full series
-      yhatB[,i] <- xgboost_forecast(Y[,i], h = h)
-    } else {
-      # Changepoints detected: use last segment with GM(1,1) or ARIMA
-      seg <- last_segment(Y[,i], taus[[i]])
-      yhatB[,i] <- base_forecast_last_segment(seg, h=h, n_star=n_star)
-    }
+  # Bottom-up reconciliation does not use upper-level base forecasts.
+  bottom <- seq_len(hierarchy$nb)
+  series <- if (reconciliation == "sum") bottom else seq_len(hierarchy$nt)
+  yhat <- matrix(NA_real_, h, hierarchy$nt)
+  models <- rep(NA_character_, hierarchy$nt)
+  for (j in series) {
+    fc <- base_forecast_last_segment(last_segment(Y[, j], taus[[j]]), h = h,
+                                     n_star = n_star, model = base_model)
+    yhat[, j] <- fc
+    models[j] <- attr(fc, "model")
   }
 
-  # structured regularization (shrink and reconcile)
-  sr <- structured_fit(Y=Y, hierarchy=hierarchy, h=h,
-                       weights=weights, tune=tune_lambda)
+  sr <- structured_fit(hierarchy = hierarchy, h = h, weights = weights,
+                       tune = tune_lambda, yhatB = yhat[, bottom, drop = FALSE])
+  yhat[, bottom] <- sr$yhatB_star
 
-  # reconciliation using shrunk bottom forecasts
-  if (reconciliation == "sum") {
-    ytilde <- reconcile(sr$yhatB_star, S)
-  } else if (reconciliation == "ols") {
-    ytilde <- reconcile_ols(sr$yhatB_star, S)
-  } else if (reconciliation == "none") {
-    ytilde <- sr$yhatB_star
-  } else {
-    stop(sprintf("Unknown reconciliation method: %s", reconciliation))
-  }
+  ytilde <- switch(reconciliation,
+    sum = reconcile(sr$yhatB_star, hierarchy$S),
+    ols = reconcile_ols(yhat, hierarchy$S),
+    none = yhat
+  )
   colnames(ytilde) <- hierarchy$names
-
-  list(taus=taus, yhatB=sr$yhatB, yhatB_star=sr$yhatB_star, ytilde=ytilde, lambda=sr$lambda)
+  list(taus = taus, yhatB = sr$yhatB, yhatB_star = sr$yhatB_star,
+       ytilde = ytilde, lambda = sr$lambda, models = models)
 }

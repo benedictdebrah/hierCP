@@ -1,91 +1,130 @@
-#' Ensure column names of a matrix or data.frame
-#' @param x matrix or data.frame
-#' @param names vector of column names
+#' Ensure column names of a matrix or data frame
+#' @param x Matrix or data frame.
+#' @param names Character vector of column names.
+#' @return `x` with the given column names.
+#' @examples
+#' ensure_colnames(matrix(1:4, 2), c("a", "b"))
+#' @export
 ensure_colnames <- function(x, names) {
   colnames(x) <- names
-  return(x)
+  x
 }
 
-#' Check coherence: top-level series equals sum of bottom-level series
-#' @param ytilde reconciled forecasts (matrix)
-#' @param S summing matrix
-#' @return TRUE if coherent, FALSE otherwise
+#' Check that forecasts are coherent
+#' @param ytilde Matrix of forecasts, one row per horizon and one column per
+#'   series, bottom series first.
+#' @param S Summing matrix.
+#' @return `TRUE` if every series equals the sum of its bottom series, within an
+#'   absolute tolerance of 1e-6.
+#' @examples
+#' S <- rbind(diag(2), 1)
+#' coherence_ok(rbind(c(1, 2, 3)), S)
+#' @export
 coherence_ok <- function(ytilde, S) {
-  nb <- ncol(S)
-  y_bottom <- t(ytilde[, 1:nb, drop=FALSE])
-  y_all <- t(ytilde)
-  y_sum <- S %*% y_bottom
-  all(abs(y_sum - y_all) < 1e-6)
+  y_sum <- S %*% t(ytilde[, seq_len(ncol(S)), drop = FALSE])
+  all(abs(y_sum - t(ytilde)) < 1e-6)
 }
-#' Reconcile coherent forecasts from bottom forecasts using OLS
-#' @param yhatB h x nb matrix of bottom forecasts
-#' @param S summing matrix
-#' @export
-reconcile_ols <- function(yhatB, S) {
-  # OLS reconciliation: project onto coherent space
-  # yhatB: h x nb, S: nt x nb
-  # Returns: h x nt
-  # Uses generalized inverse for reconciliation
-  library(MASS)
-  G <- ginv(S)
-  Yall_t <- S %*% t(yhatB)
-  t(Yall_t)
-}
-#' Structured regularization (simplified tuning of lambda over upper levels)
-#' @param Y T x p matrix (bottom series first in columns 1:nb)
-#' @param hierarchy hierarchy object
-#' @param h forecast horizon
-#' @param weights named vector: bottom, mid, top
-#' @param lambda initial lambda vector for upper series
-#' @param tune logical; if TRUE, optimize lambda with a proxy objective
-#' @export
-structured_fit <- function(Y, hierarchy, h, weights = c(bottom=0.6, mid=0.2, top=0.2),
-                           lambda = NULL, tune = TRUE) {
-  S <- hierarchy$S
-  nb <- hierarchy$nb; nt <- hierarchy$nt
-  H <- H_from_S(S)
 
-  # 1) naive bottom forecasts for in-sample last h points (proxy training)
-  # In production: do rolling-origin backtesting. Here we keep it simple.
-  yhatB <- matrix(NA_real_, nrow=h, ncol=nb)
-  for (i in seq_len(nb)) {
-    x <- Y[, i]
-    # use most recent min(length(x), h) to get naive last-segment fit
-    seg <- tail(x, max(6, min(length(x), 24)))
-    yhatB[, i] <- base_forecast_last_segment(seg, h=h)
+#' Reconcile forecasts
+#'
+#' `reconcile()` is the bottom-up method: it sums bottom-level forecasts.
+#' `reconcile_ols()` projects base forecasts of *all* series onto the coherent
+#' subspace by ordinary least squares, `S (S'S)^{-1} S' yhat`.
+#'
+#' @param yhatB Matrix (horizon x bottom series) of bottom-level forecasts.
+#' @param yhat Matrix (horizon x all series) of base forecasts, in the order of
+#'   the rows of `S`.
+#' @param S Summing matrix, bottom series first.
+#' @return Matrix (horizon x all series) of coherent forecasts.
+#' @references Hyndman, R. J., Ahmed, R. A., Athanasopoulos, G. and Shang, H. L.
+#'   (2011). Optimal combination forecasts for hierarchical time series.
+#'   *Computational Statistics & Data Analysis*, 55(9), 2579-2589.
+#' @examples
+#' S <- rbind(diag(3), 1)
+#' reconcile(rbind(c(1, 2, 3)), S)
+#' reconcile_ols(rbind(c(1, 2, 3, 10)), S)
+#' @name reconcile
+NULL
+
+#' @rdname reconcile
+#' @export
+reconcile <- function(yhatB, S) {
+  yhatB <- as.matrix(yhatB)
+  if (ncol(yhatB) != ncol(S)) {
+    stop("`yhatB` must have one column per bottom series.", call. = FALSE)
   }
+  yhatB %*% t(S)
+}
 
-  if (is.null(lambda)) lambda <- rep(1, nrow(H))
+#' @rdname reconcile
+#' @export
+reconcile_ols <- function(yhat, S) {
+  yhat <- as.matrix(yhat)
+  if (ncol(yhat) != nrow(S)) {
+    stop("`yhat` must have one column for every series (all rows of `S`), ",
+         "not only the bottom series. Use reconcile() for bottom-up forecasts.",
+         call. = FALSE)
+  }
+  t(qr.fitted(qr(S), t(yhat)))
+}
 
-  obj <- function(par) {
-    lam <- if (tune) pmax(par, 0) else lambda
-    Lambda <- diag(lam, nrow(H), nrow(H))
-    Yhat_upper <- H %*% t(yhatB)  # upper x h
-    # proxy quadratic penalty on upper series magnitude
-    sum(diag(t(Yhat_upper) %*% Lambda %*% Yhat_upper)) * (weights["top"] + weights["mid"])
+#' Shrink bottom-level forecasts
+#'
+#' Returns `argmin_b wB ||b - yhatB||^2 + wU b' H' diag(lambda) H b` for each
+#' horizon, where `H` holds the upper rows of the summing matrix, `wB` is the
+#' bottom weight and `wU` the sum of the middle and top weights.
+#'
+#' This objective is **under revision**. It shrinks upper-level forecasts towards
+#' zero, not towards data. The original tuning criterion is minimised by
+#' `lambda = 0` for any data, so `tune = TRUE` returns the forecasts unchanged.
+#'
+#' @param Y Numeric matrix, bottom series in the first columns.
+#' @param hierarchy Object from [new_hierarchy()].
+#' @param h Forecast horizon.
+#' @param weights Named vector with elements `bottom`, `mid` and `top`.
+#' @param lambda Non-negative penalties, one per upper series; default 1. Used
+#'   only if `tune = FALSE`.
+#' @param tune If `TRUE`, use the minimiser of the original criterion
+#'   (`lambda = 0`).
+#' @param yhatB Matrix (h x bottom series) of base forecasts. If `NULL`, they
+#'   are computed from the last 24 observations of each series.
+#' @return List with `yhatB`, the adjusted `yhatB_star`, and `lambda`.
+#' @examples
+#' hier <- new_hierarchy(rbind(diag(2), 1), c(1, 1, 0))
+#' structured_fit(hierarchy = hier, h = 1, yhatB = rbind(c(4, 6)),
+#'                lambda = 0.5, tune = FALSE)
+#' @export
+structured_fit <- function(Y = NULL, hierarchy, h,
+                           weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
+                           lambda = NULL, tune = TRUE, yhatB = NULL) {
+  h <- check_horizon(h)
+  nb <- hierarchy$nb
+  H <- H_from_S(hierarchy$S)
+
+  if (is.null(yhatB)) {
+    Y <- check_Y(Y)
+    yhatB <- vapply(seq_len(nb), function(i) {
+      as.numeric(base_forecast_last_segment(utils::tail(Y[, i], 24), h))
+    }, numeric(h))
+    yhatB <- matrix(yhatB, nrow = h)
+  }
+  if (!is.matrix(yhatB) || !identical(dim(yhatB), c(h, nb))) {
+    stop("`yhatB` must be a matrix with `h` rows and one column per bottom series.",
+         call. = FALSE)
   }
 
   if (tune) {
-    fit <- stats::optim(par=lambda, fn=obj, method="L-BFGS-B", lower=0)
-    lambda <- fit$par
+    lambda <- numeric(nrow(H))
+  } else if (is.null(lambda)) {
+    lambda <- rep(1, nrow(H))
+  }
+  if (length(lambda) != nrow(H) || anyNA(lambda) || any(lambda < 0)) {
+    stop("`lambda` must have one non-negative value per upper series.", call. = FALSE)
   }
 
-  # Shrink upper-level projections and adjust bottom forecasts
-  H <- H_from_S(S)
-  wB <- weights["bottom"]; wU <- weights["top"] + weights["mid"]
-  Lambda <- diag(lambda, nrow(H), nrow(H))
-  A <- t(H) %*% Lambda %*% H
-  M <- wB * diag(ncol(yhatB)) + wU * A
-  Minv <- solve(M)
-  # yhatB_star: apply shrink to each horizon row
-  yhatB_star <- yhatB %*% t(Minv * wB)
-  list(yhatB=yhatB, yhatB_star=yhatB_star, lambda=lambda)
-}
-
-#' Reconcile coherent forecasts from bottom forecasts
-#' @param yhatB h x nb matrix of bottom forecasts
-#' @param S summing matrix
-#' @export
-reconcile <- function(yhatB, S) {
-  t(S %*% t(yhatB))
+  if (all(lambda == 0)) return(list(yhatB = yhatB, yhatB_star = yhatB, lambda = lambda))
+  wB <- weights[["bottom"]]
+  wU <- weights[["mid"]] + weights[["top"]]
+  M <- wB * diag(nb) + wU * crossprod(H, lambda * H)
+  list(yhatB = yhatB, yhatB_star = t(solve(M, wB * t(yhatB))), lambda = lambda)
 }

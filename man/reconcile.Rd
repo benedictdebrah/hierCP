@@ -2,15 +2,36 @@
 % Please edit documentation in R/structured_reg.R
 \name{reconcile}
 \alias{reconcile}
-\title{Reconcile coherent forecasts from bottom forecasts}
+\alias{reconcile_ols}
+\title{Reconcile forecasts}
 \usage{
 reconcile(yhatB, S)
+
+reconcile_ols(yhat, S)
 }
 \arguments{
-\item{yhatB}{h x nb matrix of bottom forecasts}
+\item{yhatB}{Matrix (horizon x bottom series) of bottom-level forecasts.}
 
-\item{S}{summing matrix}
+\item{S}{Summing matrix, bottom series first.}
+
+\item{yhat}{Matrix (horizon x all series) of base forecasts, in the order of
+the rows of \code{S}.}
+}
+\value{
+Matrix (horizon x all series) of coherent forecasts.
 }
 \description{
-Reconcile coherent forecasts from bottom forecasts
+\code{reconcile()} is the bottom-up method: it sums bottom-level forecasts.
+\code{reconcile_ols()} projects base forecasts of \emph{all} series onto the coherent
+subspace by ordinary least squares, \verb{S (S'S)^\{-1\} S' yhat}.
+}
+\examples{
+S <- rbind(diag(3), 1)
+reconcile(rbind(c(1, 2, 3)), S)
+reconcile_ols(rbind(c(1, 2, 3, 10)), S)
+}
+\references{
+Hyndman, R. J., Ahmed, R. A., Athanasopoulos, G. and Shang, H. L.
+(2011). Optimal combination forecasts for hierarchical time series.
+\emph{Computational Statistics & Data Analysis}, 55(9), 2579-2589.
 }

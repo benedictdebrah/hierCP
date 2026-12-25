@@ -2,43 +2,74 @@
 title: "Hierarchical Changepoints with hierCP"
 output: rmarkdown::html_vignette
 vignette: >
-  %\\VignetteIndexEntry{Hierarchical Changepoints with hierCP}
-  %\\VignetteEngine{knitr::rmarkdown}
-  \\usepackage[utf8]{inputenc}
+  %\VignetteIndexEntry{Hierarchical Changepoints with hierCP}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
-```r
-library(hierCP)
-
-# Simulate data
-sim <- sim_hier_data(Tn=120, nb=3)
-Y <- sim$Y; S <- sim$S; lev <- sim$levels
-
-# Build hierarchy
-hier <- new_hierarchy(S, levels = lev)
-
-# Plot hierarchy
-plot_hierarchy(hier)
-
-# Detect CPs
-taus_ind <- detect_cp_independent(Y, lev, w=15, cost="mean")
-
-# Fit & forecast
-res <- fit_forecast(Y, hier, h=8, strategy="topdown")
-str(res)
-
-# Plot an example series with CPs
-plot_series_cps(Y[,1], taus_ind[[1]], title="Bottom series 1")
-
-# Adaptive Forecasting with XGBoost
-
-The package now supports adaptive forecasting based on changepoint detection:
-
-- **No changepoints detected**: Uses XGBoost on the full series for robust forecasting
-- **Changepoints detected**: Uses GM(1,1) for short segments or ARIMA for longer segments
-
-```r
-# Run pipeline with adaptive forecasting
-res <- fit_forecast(Y, hier, h=8, strategy="topdown")
-# XGBoost is automatically used for series without detected changepoints
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3)
 ```
+
+hierCP detects changepoints in hierarchical time series, forecasts each series
+from its last segment, and makes the forecasts coherent. It is under
+development; the limitations below matter in practice.
+
+## Data
+
+Three bottom series and their total. The first changes at time 60 and the
+second at time 90.
+
+```{r data}
+library(hierCP)
+set.seed(1)
+n <- 120
+bottom <- cbind(
+  A = 20 + rnorm(n) + 4 * (seq_len(n) > 60),
+  B = 10 + rnorm(n) - 3 * (seq_len(n) > 90),
+  C = 15 + rnorm(n)
+)
+Y <- cbind(bottom, Total = rowSums(bottom))
+hier <- new_hierarchy(rbind(diag(3), 1), levels = c(1, 1, 1, 0),
+                      series_names = colnames(Y))
+```
+
+## Detection
+
+The mean cost is a raw sum of squares, so the penalty must be proportional to
+the noise variance. A common choice is `2 * sigma^2 * log(n)`. Here the variance
+is estimated from first differences, assuming independent noise.
+
+```{r detect}
+sigma2 <- apply(Y, 2, function(y) (mad(diff(y)) / sqrt(2))^2)
+betas <- 2 * sigma2 * log(n)
+detect_cp_independent(Y, betas = betas)
+```
+
+```{r plot}
+plot_series_cps(Y[, "A"], detect_cp_window(Y[, "A"], beta = betas["A"]), title = "Series A")
+```
+
+The default penalty is `log(n)`, which gives frequent false changepoints. The
+top-down and bottom-up strategies are experimental.
+
+## Forecasting
+
+```{r forecast}
+fit <- fit_forecast(Y, hier, h = 3, strategy = "independent", betas = betas)
+fit$models
+fit$ytilde
+```
+
+By default bottom-level forecasts are summed. OLS reconciliation also uses the
+base forecasts of the upper series:
+
+```{r ols}
+ols <- fit_forecast(Y, hier, h = 3, strategy = "independent", betas = betas,
+                    reconciliation = "ols")
+ols$ytilde
+coherence_ok(ols$ytilde, hier$S)
+```
+
+Other base models are available through `base_model` (`"mean"`, `"xgboost"`) and
+`n_star`, which enables the GM(1,1) grey model for short positive segments.

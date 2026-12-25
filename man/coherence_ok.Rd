@@ -2,18 +2,24 @@
 % Please edit documentation in R/structured_reg.R
 \name{coherence_ok}
 \alias{coherence_ok}
-\title{Check coherence: top-level series equals sum of bottom-level series}
+\title{Check that forecasts are coherent}
 \usage{
 coherence_ok(ytilde, S)
 }
 \arguments{
-\item{ytilde}{reconciled forecasts (matrix)}
+\item{ytilde}{Matrix of forecasts, one row per horizon and one column per
+series, bottom series first.}
 
-\item{S}{summing matrix}
+\item{S}{Summing matrix.}
 }
 \value{
-TRUE if coherent, FALSE otherwise
+\code{TRUE} if every series equals the sum of its bottom series, within an
+absolute tolerance of 1e-6.
 }
 \description{
-Check coherence: top-level series equals sum of bottom-level series
+Check that forecasts are coherent
+}
+\examples{
+S <- rbind(diag(2), 1)
+coherence_ok(rbind(c(1, 2, 3)), S)
 }

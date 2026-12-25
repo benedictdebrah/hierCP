@@ -2,15 +2,25 @@
 % Please edit documentation in R/arima_lastseg.R
 \name{arima_lastseg_forecast}
 \alias{arima_lastseg_forecast}
-\title{ARIMA forecast on last segment}
+\title{Non-seasonal ARIMA forecast of a segment}
 \usage{
 arima_lastseg_forecast(x, h, n_star = NULL)
 }
 \arguments{
-\item{x}{numeric vector}
+\item{x}{Numeric vector.}
 
-\item{h}{horizon}
+\item{h}{Forecast horizon.}
+
+\item{n_star}{Unused; kept for compatibility.}
+}
+\value{
+Numeric vector of \code{h} forecasts.
 }
 \description{
-ARIMA forecast on last segment
+Selects a model with \code{\link[forecast:auto.arima]{forecast::auto.arima()}}. Segments shorter than 3
+observations are forecast by their mean.
+}
+\examples{
+set.seed(1)
+arima_lastseg_forecast(rnorm(30, 10), h = 3)
 }

@@ -10,8 +10,11 @@ H_from_S(S)
 \item{S}{Summing matrix.}
 }
 \value{
-Matrix H.
+Matrix H, with no rows if there are no upper series.
 }
 \description{
 Construct H (upper rows of S beyond bottom series)
+}
+\examples{
+H_from_S(rbind(diag(2), 1))
 }

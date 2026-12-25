@@ -3,6 +3,8 @@
 #' @param levels Integer vector of length n_total giving hierarchy level per series (0 = top/aggregate).
 #' @param series_names Optional character vector of series names (length n_total).
 #' @return An object of class "hierCP_hierarchy".
+#' @examples
+#' new_hierarchy(rbind(diag(2), 1), levels = c(1, 1, 0), series_names = c("A", "B", "Total"))
 #' @export
 new_hierarchy <- function(S, levels, series_names = NULL) {
   stopifnot(is.matrix(S))
@@ -19,17 +21,22 @@ new_hierarchy <- function(S, levels, series_names = NULL) {
 
 #' Construct H (upper rows of S beyond bottom series)
 #' @param S Summing matrix.
-#' @return Matrix H.
+#' @return Matrix H, with no rows if there are no upper series.
+#' @examples
+#' H_from_S(rbind(diag(2), 1))
 #' @export
 H_from_S <- function(S) {
   nb <- ncol(S); nt <- nrow(S)
-  if (nb >= nt) stop("S must have more rows (total series) than columns (bottom series).")
-  S[(nb+1):nt, , drop=FALSE]
+  if (nb > nt) stop("S must have at least as many rows (all series) as columns (bottom series).")
+  S[seq_len(nt - nb) + nb, , drop=FALSE]
 }
 
 #' Extract parent/child relationships from hierarchy object
 #' @param hierarchy hierarchy object (from new_hierarchy)
-#' @return list with $parents and $children (indices per series)
+#' @return List with `parents` and `children`, each a list of indices per series.
+#'   Only series exactly one level apart are related.
+#' @examples
+#' get_parent_child_map(new_hierarchy(rbind(diag(2), 1), c(1, 1, 0)))
 #' @export
 get_parent_child_map <- function(hierarchy) {
   S <- hierarchy$S

@@ -19,3 +19,6 @@ An object of class "hierCP_hierarchy".
 \description{
 Create a hierarchy object
 }
+\examples{
+new_hierarchy(rbind(diag(2), 1), levels = c(1, 1, 0), series_names = c("A", "B", "Total"))
+}

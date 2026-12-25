@@ -2,30 +2,51 @@
 % Please edit documentation in R/structured_reg.R
 \name{structured_fit}
 \alias{structured_fit}
-\title{Structured regularization (simplified tuning of lambda over upper levels)}
+\title{Shrink bottom-level forecasts}
 \usage{
 structured_fit(
-  Y,
+  Y = NULL,
   hierarchy,
   h,
   weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
   lambda = NULL,
-  tune = TRUE
+  tune = TRUE,
+  yhatB = NULL
 )
 }
 \arguments{
-\item{Y}{T x p matrix (bottom series first in columns 1:nb)}
+\item{Y}{Numeric matrix, bottom series in the first columns.}
 
-\item{hierarchy}{hierarchy object}
+\item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 
-\item{h}{forecast horizon}
+\item{h}{Forecast horizon.}
 
-\item{weights}{named vector: bottom, mid, top}
+\item{weights}{Named vector with elements \code{bottom}, \code{mid} and \code{top}.}
 
-\item{lambda}{initial lambda vector for upper series}
+\item{lambda}{Non-negative penalties, one per upper series; default 1. Used
+only if \code{tune = FALSE}.}
 
-\item{tune}{logical; if TRUE, optimize lambda with a proxy objective}
+\item{tune}{If \code{TRUE}, use the minimiser of the original criterion
+(\code{lambda = 0}).}
+
+\item{yhatB}{Matrix (h x bottom series) of base forecasts. If \code{NULL}, they
+are computed from the last 24 observations of each series.}
+}
+\value{
+List with \code{yhatB}, the adjusted \code{yhatB_star}, and \code{lambda}.
 }
 \description{
-Structured regularization (simplified tuning of lambda over upper levels)
+Returns \verb{argmin_b wB ||b - yhatB||^2 + wU b' H' diag(lambda) H b} for each
+horizon, where \code{H} holds the upper rows of the summing matrix, \code{wB} is the
+bottom weight and \code{wU} the sum of the middle and top weights.
+}
+\details{
+This objective is \strong{under revision}. It shrinks upper-level forecasts towards
+zero, not towards data. The original tuning criterion is minimised by
+\code{lambda = 0} for any data, so \code{tune = TRUE} returns the forecasts unchanged.
+}
+\examples{
+hier <- new_hierarchy(rbind(diag(2), 1), c(1, 1, 0))
+structured_fit(hierarchy = hier, h = 1, yhatB = rbind(c(4, 6)),
+               lambda = 0.5, tune = FALSE)
 }

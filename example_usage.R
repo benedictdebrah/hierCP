@@ -14,8 +14,6 @@ for (file in r_files) {
 library(stats)
 library(forecast)
 library(ggplot2)
-library(matrixStats)
-library(MASS)
 library(xgboost)
 
 # Uncomment the next line if you have the package installed
@@ -50,9 +48,9 @@ cat("Coherence check (expect TRUE):", coherence_ok(res_a0$ytilde, sim_a0$S), "\n
 
 # Check which models were used (XGBoost for no CPs)
 models_used <- sapply(seq_len(ncol(sim_a0$Y)), function(i) {
-  if (length(res_a0$taus[[i]]) == 0) "XGBoost" else "Last Segment Model"
+  if (length(res_a0$taus[[i]]) == 0) "Full series" else "Last segment"
 })
-cat("Forecast model used per series (expect XGBoost for all):\n")
+cat("Forecast model used per series (expect full series for all):\n")
 print(models_used)
 
 # Basic accuracy check (MAE)
@@ -92,20 +90,20 @@ cat("Coherence - bottomup:", coherence_ok(res_a1_bu$ytilde, sim_a1$S), "\n")
 
 # Check models used
 models_used_a1 <- sapply(seq_len(ncol(sim_a1$Y)), function(i) {
-  if (length(res_a1_td$taus[[i]]) == 0) "XGBoost" else "Last Segment Model"
+  if (length(res_a1_td$taus[[i]]) == 0) "Full series" else "Last segment"
 })
 cat("Forecast models used (top-down):\n")
 print(models_used_a1)
 res_a1_bu <- fit_forecast(sim_a1$Y, hier_a1, h = 6, strategy = "bottomup")
 
 cat("True changepoint locations:\n")
-print(sim_a1$true_cps)
+print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
 
 cat("Detected (top-down):\n")
-print(res_a1_td$changepoints)
+print(res_a1_td$taus)
 
 cat("Detected (bottom-up):\n")
-print(res_a1_bu$changepoints)
+print(res_a1_bu$taus)
 
 cat("Coherence - topdown:", coherence_ok(res_a1_td$ytilde, sim_a1$S), "\n")
 cat("Coherence - bottomup:", coherence_ok(res_a1_bu$ytilde, sim_a1$S), "\n")
@@ -115,7 +113,7 @@ par(mfrow = c(2, 2))
 for (i in 1:4) {
   plot_series_cps(
     sim_a1$Y[, i],
-    res_a1_td$changepoints[[i]],
+    res_a1_td$taus[[i]],
     title = paste0("A1 - Series ", colnames(sim_a1$Y)[i])
   )
 }
@@ -133,8 +131,8 @@ hier_a2 <- new_hierarchy(sim_a2$S, sim_a2$levels, series_names = colnames(sim_a2
 
 res_a2_td   <- fit_forecast(sim_a2$Y, hier_a2, h = 6, strategy = "topdown")
 res_a2_bu   <- fit_forecast(sim_a2$Y, hier_a2, h = 6, strategy = "bottomup")
-res_a2_ols  <- fit_forecast(sim_a2$Y, hier_a2, h = 6, strategy = "ols")
-res_a2_mint <- fit_forecast(sim_a2$Y, hier_a2, h = 6, strategy = "mint")
+res_a2_ols  <- fit_forecast(sim_a2$Y, hier_a2, h = 6, strategy = "topdown",
+                            reconciliation = "ols")
 
 cat("Simulated changepoint locations:\n")
 print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
@@ -147,7 +145,7 @@ print(lapply(res_a2_bu$taus, function(x) x))
 
 cat("Forecast models used (expect ARIMA for changed series):\n")
 models_used_a2 <- sapply(seq_len(ncol(sim_a2$Y)), function(i) {
-  if (length(res_a2_td$taus[[i]]) == 0) "XGBoost" else "Last Segment Model"
+  if (length(res_a2_td$taus[[i]]) == 0) "Full series" else "Last segment"
 })
 print(models_used_a2)
 
@@ -155,7 +153,6 @@ cat("Coherence checks:\n")
 cat("  topdown :", coherence_ok(res_a2_td$ytilde,   sim_a2$S), "\n")
 cat("  bottomup:", coherence_ok(res_a2_bu$ytilde,   sim_a2$S), "\n")
 cat("  ols     :", coherence_ok(res_a2_ols$ytilde,  sim_a2$S), "\n")
-cat("  mint    :", coherence_ok(res_a2_mint$ytilde, sim_a2$S), "\n")
 
 # Plot all bottom-level series
 par(mfrow = c(2, 2))
@@ -179,7 +176,6 @@ sim_a3 <- sim_hier_data(Tn = 200, nb = 3,
 hier_a3 <- new_hierarchy(sim_a3$S, sim_a3$levels, series_names = colnames(sim_a3$Y))
 
 res_a3_td   <- fit_forecast(sim_a3$Y, hier_a3, h = 6, strategy = "topdown")
-res_a3_mint <- fit_forecast(sim_a3$Y, hier_a3, h = 6, strategy = "mint")
 
 cat("Simulated changepoints:\n")
 print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
@@ -189,12 +185,11 @@ print(lapply(res_a3_td$taus, function(x) x))
 
 cat("Forecast models used per series:\n")
 models_used_a3 <- sapply(seq_len(ncol(sim_a3$Y)), function(i) {
-  if (length(res_a3_td$taus[[i]]) == 0) "XGBoost" else "Last Segment Model"
+  if (length(res_a3_td$taus[[i]]) == 0) "Full series" else "Last segment"
 })
 print(models_used_a3)
 
 cat("Coherence - topdown:", coherence_ok(res_a3_td$ytilde, sim_a3$S), "\n")
-cat("Coherence - mint   :", coherence_ok(res_a3_mint$ytilde, sim_a3$S), "\n")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -361,7 +356,7 @@ models_to_test <- list(
   A3 = sim_A3_bench
 )
 
-methods <- c("topdown", "bottomup", "ols", "mint")
+methods <- c("topdown", "bottomup")  # MinT is not implemented yet
 
 # Note: run_benchmark function may not exist, so we'll skip this for now
 # all_results <- lapply(names(models_to_test), function(model_name) {
@@ -397,10 +392,10 @@ short_seg_series <- sim_gm$Y[, 1]
 short_seg_series[181:200] <- short_seg_series[181:200] + 10
 
 hier_gm <- new_hierarchy(sim_gm$S, sim_gm$levels)
-res_gm  <- fit_forecast(sim_gm$Y, hier_gm, h = 6, strategy = "topdown")
+res_gm  <- fit_forecast(sim_gm$Y, hier_gm, h = 6, strategy = "topdown", n_star = 20)
 
 cat("Model used for series with short last segment (expect GM(1,1)):\n")
-print(res_gm$models_used[[1]])
+print(res_gm$models[[1]])
 
 cat("Coherence check:", coherence_ok(res_gm$ytilde, sim_gm$S), "\n")
 
@@ -415,7 +410,6 @@ checks <- list(
   "A0 coherence"            = coherence_ok(res_a0$ytilde,    sim_a0$S),
   "A1 topdown coherence"    = coherence_ok(res_a1_td$ytilde, sim_a1$S),
   "A2 topdown coherence"    = coherence_ok(res_a2_td$ytilde, sim_a2$S),
-  "A2 mint coherence"       = coherence_ok(res_a2_mint$ytilde, sim_a2$S),
   "A3 topdown coherence"    = coherence_ok(res_a3_td$ytilde, sim_a3$S),
   "B0 no false positives TD" = all(sapply(taus_td, length) == 0),
   "B0 no false positives BU" = all(sapply(taus_bu, length) == 0)

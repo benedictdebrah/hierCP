@@ -6,6 +6,21 @@
 \usage{
 AMSE(y, yhat, s = 1)
 }
+\arguments{
+\item{y}{Observed values, more than \code{s} of them.}
+
+\item{yhat}{Forecasts of \code{y}.}
+
+\item{s}{Seasonal period of the naive forecast used for scaling.}
+}
+\value{
+A single number.
+}
 \description{
-Absolute Mean Scaled Error
+The scale is currently computed from \code{y} itself, whereas the standard
+definition uses the training data. Values are therefore not comparable with
+published ones.
+}
+\examples{
+AMSE(c(1, 3, 2, 4), c(1, 2, 2, 3))
 }

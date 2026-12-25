@@ -2,30 +2,40 @@
 % Please edit documentation in R/detect_independent.R
 \name{detect_cp_independent}
 \alias{detect_cp_independent}
-\title{Detect changepoints independently per series}
+\title{Detect changepoints independently in each series}
 \usage{
 detect_cp_independent(
   Y,
-  levels,
+  levels = NULL,
   betas = NULL,
-  w = 20,
-  cost = c("mean", "gaussian")
+  w = NULL,
+  cost = c("mean", "gaussian"),
+  min_seg_len = NULL
 )
 }
 \arguments{
-\item{Y}{T x p matrix (columns = series)}
+\item{Y}{Numeric matrix with one column per series.}
 
-\item{levels}{integer vector of length p giving levels per series (0..L)}
+\item{levels}{Unused; kept for compatibility.}
 
-\item{betas}{optional penalties per series}
+\item{betas}{Penalty per changepoint, one value per series. The default
+\code{log(nrow(Y))} assumes unit noise variance and gives frequent false
+positives; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 
-\item{w}{window size}
+\item{w}{Deprecated and ignored.}
 
-\item{cost}{"mean" or "gaussian"}
+\item{cost}{\code{"mean"} or \code{"gaussian"} (mean and variance).}
+
+\item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 }
 \value{
-list of integer vectors of changepoints per series
+List with one integer vector of changepoints per series.
 }
 \description{
-Detect changepoints independently per series
+Applies \code{\link[=detect_cp_window]{detect_cp_window()}} to every column. No information is shared.
+}
+\examples{
+set.seed(1)
+Y <- cbind(c(rnorm(40), rnorm(40, 5)), rnorm(80))
+detect_cp_independent(Y, betas = rep(2 * log(80), 2))
 }

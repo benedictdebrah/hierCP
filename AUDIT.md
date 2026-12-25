@@ -1,6 +1,7 @@
 # hierCP audit
 
-Audited commit: `9d9963a` (version 0.1.0). No existing file was changed.
+Audited commit: `9d9963a` (version 0.1.0). No existing file was changed during the audit.
+This describes that commit only; many defects have since been fixed ([NEWS.md](NEWS.md)).
 Updated after receiving the original proposal; see [PROPOSAL_REVIEW.md](PROPOSAL_REVIEW.md).
 Companion documents: [MATHEMATICAL_METHODOLOGY.md](MATHEMATICAL_METHODOLOGY.md), [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
@@ -297,7 +298,7 @@ Switching to a different model family depending on whether a change was detected
 
 ## 6. Minimal reproduction
 
-From the repository root:
+From the root of a checkout of `9d9963a` (not the current code):
 
 ```r
 for (f in list.files("R", full.names = TRUE)) source(f)

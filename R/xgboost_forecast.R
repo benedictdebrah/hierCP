@@ -1,53 +1,48 @@
-#' XGBoost Forecasting for Full Series
+#' Recursive XGBoost forecast from lagged values
 #'
-#' Forecasts h steps ahead using XGBoost on the full time series.
-#' Uses lagged values as features for prediction.
+#' Requires the suggested package 'xgboost'. Tree models cannot predict outside
+#' the range of the training data, so trending series should be differenced
+#' first. Trees are grown with `tree_method = "exact"`; other tuning parameters
+#' are the 'xgboost' defaults.
 #'
-#' @param y Numeric vector of time series values
-#' @param h Integer, forecast horizon
-#' @param lags Integer vector of lag orders to use as features (default 1:5)
-#' @param nrounds Number of boosting rounds for XGBoost (default 100)
-#' @return Numeric vector of length h with forecasts
+#' @param y Numeric vector, longer than the largest lag.
+#' @param h Forecast horizon.
+#' @param lags Distinct positive integers: the lags used as features.
+#' @param nrounds Number of boosting rounds.
+#' @return Numeric vector of `h` forecasts.
+#' @examplesIf requireNamespace("xgboost", quietly = TRUE)
+#' xgboost_forecast(rep(c(0, 5, 2, 8), 15), h = 4, lags = 1:4)
 #' @export
 xgboost_forecast <- function(y, h, lags = 1:5, nrounds = 100) {
+  if (!requireNamespace("xgboost", quietly = TRUE)) {
+    stop("Package 'xgboost' is required for this model.", call. = FALSE)
+  }
+  y <- check_series(y, "y")
+  h <- check_horizon(h)
+  if (!is.numeric(lags) || length(lags) == 0L || anyNA(lags) || any(lags < 1) ||
+      any(lags %% 1 != 0) || anyDuplicated(lags)) {
+    stop("`lags` must be distinct positive integers.", call. = FALSE)
+  }
   n <- length(y)
-  max_lag <- max(lags)
-
-  if (n <= max_lag) {
-    stop("Time series too short for the specified lags")
+  if (n <= max(lags)) {
+    stop("Time series too short for the specified lags", call. = FALSE)
   }
 
-  # Create feature matrix and target
-  n_obs <- n - max_lag
-  X <- matrix(NA, nrow = n_obs, ncol = length(lags))
-  Y <- y[(max_lag + 1):n]
-
-  for (i in seq_along(lags)) {
-    lag <- lags[i]
-    X[, i] <- y[(max_lag - lag + 1):(n - lag)]
+  # Row for time t holds y[t - lags], in the order of `lags`.
+  lag_features <- function(series, times) {
+    matrix(series[outer(times, lags, "-")], nrow = length(times))
   }
-
-  # Train XGBoost model
-  dtrain <- xgboost::xgb.DMatrix(data = X, label = Y)
+  target <- seq.int(max(lags) + 1, n)
+  dtrain <- xgboost::xgb.DMatrix(data = lag_features(y, target), label = y[target])
+  # "exact" splits midway between observed values. Histogram splits fall on the
+  # values themselves, so a prediction of 9.999 would not be treated like 10.
   model <- xgboost::xgb.train(
-    data = dtrain,
-    nrounds = nrounds,
-    verbose = 0,
-    objective = "reg:squarederror"
+    params = list(objective = "reg:squarederror", tree_method = "exact",
+                  nthread = 1),
+    data = dtrain, nrounds = nrounds, verbose = 0
   )
-
-  # Iterative forecasting
-  forecasts <- numeric(h)
-  current_features <- tail(y, max_lag)
-
-  for (step in 1:h) {
-    pred_matrix <- matrix(current_features, nrow = 1)
-    pred <- predict(model, pred_matrix)
-    forecasts[step] <- pred
-
-    # Update features: shift left and add prediction
-    current_features <- c(current_features[-1], pred)
+  for (t in n + seq_len(h)) {
+    y[t] <- stats::predict(model, xgboost::xgb.DMatrix(data = lag_features(y, t)))
   }
-
-  return(forecasts)
+  y[n + seq_len(h)]
 }
