@@ -13,8 +13,7 @@ These studies ask whether the hierarchical methods help. Scripts and full result
 5. **Detecting changes matters far more than sharing them.** Ignoring a large change multiplied squared forecast error by 2.5 to 4.5. With independent noise, all detectors then forecast equally well, within 1% of knowing the true changepoints.
 6. **With autocorrelated noise, detection is the bottleneck**, and hierarchical detection or MinT recovers much of the loss when the change is recent.
 7. **The proposal's forecasting rule** (XGBoost without changes, GM(1,1) for short segments, ARIMA otherwise) did not beat plain ARIMA in any setting, and was 28% worse when there were no changes.
-
-@@STRUCT1@@
+8. **Structured regularization did not improve forecasts once changes were detected.** It reduced error only when a shared change was ignored, and detecting the change was far better.
 
 ## 2. Detection
 
@@ -89,7 +88,26 @@ How do changes affect the MinT covariance? The base forecasts are held fixed (se
 - Using all segments, each centred separately, was at least as good as using the last segment, and better after a late change. This is not offered as an option yet.
 - **The gain comes mainly from repairing detection errors.** When the true, shared changepoints are used with segment means, base forecasts are already coherent and reconciliation changes nothing. MinT helps when levels disagree about where the last change was. With late changes and `phi` 0.5, MinT after independent detection (error 1.25) does better than hierarchical detection with bottom-up (1.30 to 1.36); true changepoints give 1.17.
 
-@@STRUCT2@@
+## 6. Structured regularization
+
+AR(1) models of the bottom series, with the weight chosen by validation, against the same models with weight 0. Ratio of squared error, 200 data sets. Bold as above.
+
+| phi | Scenario | Changes ignored | Detected (independent) | True changepoints |
+|---|---|---|---|---|
+| 0 | No change | 1.00 | 1.01 | 1.00 |
+| 0 | Shared | **0.87** | 1.00 | 1.00 |
+| 0 | Late | **0.83** | 1.01 | 1.00 |
+| 0 | Weak | 1.00 | 1.00 | 1.00 |
+| 0 | Cancelling | 1.00 | 1.00 | 1.00 |
+| 0.5 | No change | 1.00 | 1.00 | 1.00 |
+| 0.5 | Shared | **0.93** | 1.02 | 1.02 |
+| 0.5 | Late | **0.83** | 0.99 | 1.02 |
+| 0.5 | Weak | 1.00 | 1.01 | 1.00 |
+| 0.5 | Cancelling | 1.00 | 1.02 | 1.02 |
+
+The gain when changes are ignored is small beside that of detection: for the late change with `phi` 0, error was 4.18 without either, 3.46 with regularization and 1.06 with detection. A first run of this study exposed explosive autoregressions, one with an error of 2387; the package no longer selects them, and the table is from the corrected version.
+
+This covers AR(1) models and one common weight only. In particular, it does not test the neural networks of Shiratori et al. (2020).
 
 ## 7. Not studied
 

@@ -66,6 +66,8 @@ one simulated design:
 - With equal false-positive rates, top-down detection found more weak changes
   shared by all series than independent detection, and fewer changes in single
   series. Independent detection is therefore the default.
+- MinT reduced errors when autocorrelated noise made levels disagree about the
+  last change. Structured regularization did not help once changes were detected.
 - `inheritance = "strict"` misses changes that cancel in the total.
 
 ## Known limitations

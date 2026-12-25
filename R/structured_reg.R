@@ -25,6 +25,10 @@ ensure_colnames <- function(x, names) {
 #' exactly. It has **no effect** when all series have the same regressors and
 #' segment, for example with `order = 0` and no changepoints.
 #'
+#' In simulations with first-order autoregressions, regularization did not reduce
+#' forecast error once changepoints were detected. See `SIMULATION_RESULTS.md` in
+#' the package repository.
+#'
 #' The approach follows Shiratori, Kobayashi and Takano (2020) and Akuffo (2025);
 #' see `citation("hierCP")`.
 #'

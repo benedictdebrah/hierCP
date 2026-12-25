@@ -61,6 +61,10 @@ common to all last segments. This is generalised least squares, solved
 exactly. It has \strong{no effect} when all series have the same regressors and
 segment, for example with \code{order = 0} and no changepoints.
 
+In simulations with first-order autoregressions, regularization did not reduce
+forecast error once changepoints were detected. See \code{SIMULATION_RESULTS.md} in
+the package repository.
+
 The approach follows Shiratori, Kobayashi and Takano (2020) and Akuffo (2025);
 see \code{citation("hierCP")}.
 

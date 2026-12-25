@@ -105,7 +105,7 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 
 ### Verified
 
-- `R CMD check --no-manual` (R 4.6.2, Linux): status OK. Coverage 97.8%.
+- `R CMD check --no-manual` (R 4.6.2, Linux): status OK. Coverage 98.9%; 1070 test expectations.
 - Detection, including both hierarchical strategies with every inheritance option: equals exhaustive search on short series. Single-series detection also equals the `changepoint` package.
 - Reconciliation: equals the textbook formulas, and `hts` for WLS and MinT.
 - `structured_fit()`: coefficients have zero gradient of the documented (convex) objective, with equal and unequal segments; `lambda = 0` equals `lm()`; no effect with common regressors.
@@ -116,7 +116,7 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 
 ### Phase 3 outcome
 
-Read `SIMULATION_RESULTS.md`. In short: independent detection stays the default; top-down detection helps for changes shared by series; strict inheritance is unsafe; the proposal's model rule did not beat ARIMA.
+Read `SIMULATION_RESULTS.md`. In short: independent detection stays the default; top-down detection helps for changes shared by series; strict inheritance is unsafe; the proposal's model rule did not beat ARIMA; structured regularization did not help once changes were detected.
 
 ### Not verified
 
