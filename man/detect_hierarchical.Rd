@@ -9,21 +9,27 @@
 detect_cp_bottomup(
   Y,
   hierarchy,
-  eta = 0,
+  eta = 1,
   w = NULL,
   soft_aggregate_window = 5,
   cost = c("mean", "gaussian"),
-  min_seg_len = NULL
+  min_seg_len = NULL,
+  inheritance = c("none", "soft", "strict"),
+  align_cap = 5,
+  betas = NULL
 )
 
 detect_cp_topdown(
   Y,
   hierarchy,
-  eta = 0,
+  eta = 1,
   w = NULL,
   soft_inherit_window = 5,
   cost = c("mean", "gaussian"),
-  min_seg_len = NULL
+  min_seg_len = NULL,
+  inheritance = c("none", "soft", "strict"),
+  align_cap = 5,
+  betas = NULL
 )
 }
 \arguments{
@@ -31,7 +37,7 @@ detect_cp_topdown(
 
 \item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 
-\item{eta}{Weight of the misalignment penalty (0 for none).}
+\item{eta}{Non-negative weight of the misalignment penalty.}
 
 \item{w}{Deprecated and ignored.}
 
@@ -39,30 +45,46 @@ detect_cp_topdown(
 
 \item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 
-\item{soft_inherit_window, soft_aggregate_window}{Largest distance to a
-parent's (top-down) or child's (bottom-up) changepoint; 0 disables the
-filter.}
+\item{inheritance}{\code{"none"}, \code{"soft"} or \code{"strict"}.}
+
+\item{align_cap}{Distance beyond which misalignment costs no more.}
+
+\item{betas}{Penalty per changepoint for each series; default \code{\link[=cp_penalty]{cp_penalty()}}.}
+
+\item{soft_inherit_window, soft_aggregate_window}{Largest distance to a guide
+changepoint when \code{inheritance = "soft"}.}
 }
 \value{
 List with one integer vector of changepoints per series.
 }
 \description{
-Heuristics that pass changepoints from one level of the hierarchy to the
-next. Each series is segmented by \code{\link[=detect_cp_window]{detect_cp_window()}} with penalty
-\code{log(n) / (1 + level)}. Changepoints further than the soft window from every
-changepoint of the related series are then dropped, unless that would drop
-all of them.
+Segments one series at a time, using the changepoints already found in
+related series as a guide: those of the parents for \code{detect_cp_topdown()},
+and those of the children for \code{detect_cp_bottomup()}. Series without
+relatives are segmented without a guide.
 }
 \details{
-These procedures are \strong{experimental and under revision}. The penalty does not
-account for noise variance and gives many false positives; the final filter
-can remove genuine changes; and with \code{eta > 0} the penalty is the summed
-distance to \emph{all} related changepoints, so it also penalises aligned ones.
-Prefer \code{\link[=detect_cp_independent]{detect_cp_independent()}} with a suitable penalty.
+A changepoint at \code{t} costs \code{beta + eta * v * min(align_cap, d(t))}, where
+\code{d(t)} is the distance to the nearest guide changepoint (infinite if there is
+none) and \code{v} is \code{\link[=noise_variance]{noise_variance()}} for the mean cost and 1 for the Gaussian
+cost. Aligned changepoints incur no extra cost, and the extra cost never
+exceeds \code{eta * v * align_cap}, so strong unaligned changes are still found.
+This matters because opposite changes in two children can cancel in their
+parent.
+
+\code{inheritance} can also restrict where changepoints are allowed: \code{"soft"}
+allows only locations within the soft window of a guide changepoint, and
+\code{"strict"} only the guide changepoints themselves. If the relatives have no
+changepoints, none are then allowed. Given the guide, each series is
+segmented optimally, but errors in the guide are passed on and are not
+revised.
+
+Whether these strategies improve on \code{\link[=detect_cp_independent]{detect_cp_independent()}} has not been
+established.
 }
 \examples{
-sim <- sim_hier_data(Tn = 80)
+sim <- sim_hier_data(Tn = 80, seed = 1)
 hier <- new_hierarchy(sim$S, sim$levels)
 detect_cp_topdown(sim$Y, hier)
-detect_cp_bottomup(sim$Y, hier)
+detect_cp_bottomup(sim$Y, hier, inheritance = "soft")
 }

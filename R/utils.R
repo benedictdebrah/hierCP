@@ -42,3 +42,9 @@ warn_window <- function(w) {
 cost_function <- function(cost) {
   if (cost == "mean") segment_cost_mean else segment_cost_gaussian
 }
+
+check_non_negative <- function(x, arg) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0) {
+    stop(sprintf("`%s` must be a single non-negative number.", arg), call. = FALSE)
+  }
+}

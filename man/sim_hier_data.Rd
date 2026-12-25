@@ -2,36 +2,57 @@
 % Please edit documentation in R/simulate.R
 \name{sim_hier_data}
 \alias{sim_hier_data}
-\title{Simulate a simple 2-level hierarchy with known cps}
+\title{Simulate a hierarchy with mean changes}
 \usage{
 sim_hier_data(
   Tn = 120,
   nb = 3,
-  cps_bottom = list(c(40, 90), c(60), c(70)),
-  noise = 1
+  cps_bottom = NULL,
+  noise = 1,
+  jumps = NULL,
+  S = NULL,
+  levels = NULL,
+  rho = 0,
+  phi = 0,
+  seed = NULL
 )
 }
 \arguments{
-\item{Tn}{length of series}
+\item{Tn}{Length of the series.}
 
-\item{nb}{number of bottom series}
+\item{nb}{Number of bottom series.}
 
-\item{cps_bottom}{list of changepoint vectors, one per bottom series}
+\item{cps_bottom}{List with the changepoints of each bottom series (last index
+before each change). By default, one or two per series.}
 
-\item{noise}{standard deviation of the Gaussian noise}
+\item{noise}{Noise standard deviation, one value or one per bottom series.}
+
+\item{jumps}{Change in mean at each changepoint: a list matching
+\code{cps_bottom}, or one number used throughout. By default 3 noise standard
+deviations (3 if there is no noise) with random signs.}
+
+\item{S, levels}{Summing matrix and levels; see \code{\link[=new_hierarchy]{new_hierarchy()}}. By default
+the bottom series and their total.}
+
+\item{rho}{Correlation between the noise of any two bottom series, from 0 to
+less than 1.}
+
+\item{phi}{First-order autocorrelation of the noise.}
+
+\item{seed}{Optional seed. If given, the state of the random number generator
+is restored afterwards.}
 }
 \value{
-List with the data matrix \code{Y} (bottom series, then their total), the
-summing matrix \code{S} and the \code{levels}.
+List with the data \code{Y}, \code{S} and \code{levels}; the true \code{means} (same
+dimensions as \code{Y}); and the true changepoints \code{cps} of every series.
+Changes that cancel in an upper series are not among its changepoints.
 }
 \description{
-Simulate a simple 2-level hierarchy with known cps
-}
-\details{
-The random seed is currently fixed, so repeated calls with the same
-arguments return the same data and reset the global random number stream.
-Jump sizes are uniform on (-1, 1).
+Bottom series are piecewise constant means plus Gaussian noise. Upper series
+are their sums.
 }
 \examples{
-str(sim_hier_data(Tn = 60, nb = 2, cps_bottom = list(20, 40)))
+sim <- sim_hier_data(Tn = 100, nb = 2, cps_bottom = list(50, 50),
+                     jumps = list(4, -4), seed = 1)
+sim$cps # the changes cancel in the total
 }

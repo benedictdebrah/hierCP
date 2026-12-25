@@ -10,121 +10,190 @@ ensure_colnames <- function(x, names) {
   x
 }
 
-#' Check that forecasts are coherent
-#' @param ytilde Matrix of forecasts, one row per horizon and one column per
-#'   series, bottom series first.
-#' @param S Summing matrix.
-#' @return `TRUE` if every series equals the sum of its bottom series, within an
-#'   absolute tolerance of 1e-6.
-#' @examples
-#' S <- rbind(diag(2), 1)
-#' coherence_ok(rbind(c(1, 2, 3)), S)
-#' @export
-coherence_ok <- function(ytilde, S) {
-  y_sum <- S %*% t(ytilde[, seq_len(ncol(S)), drop = FALSE])
-  all(abs(y_sum - t(ytilde)) < 1e-6)
-}
-
-#' Reconcile forecasts
+#' Forecast with structured regularization
 #'
-#' `reconcile()` is the bottom-up method: it sums bottom-level forecasts.
-#' `reconcile_ols()` projects base forecasts of *all* series onto the coherent
-#' subspace by ordinary least squares, `S (S'S)^{-1} S' yhat`.
+#' Fits an autoregression with intercept to the last segment of every bottom
+#' series, choosing all coefficients jointly to minimise the squared one-step
+#' errors of the bottom series plus `lambda` times those of the upper series,
+#' and sums the bottom forecasts.
 #'
-#' @param yhatB Matrix (horizon x bottom series) of bottom-level forecasts.
-#' @param yhat Matrix (horizon x all series) of base forecasts, in the order of
-#'   the rows of `S`.
-#' @param S Summing matrix, bottom series first.
-#' @return Matrix (horizon x all series) of coherent forecasts.
-#' @references Hyndman, R. J., Ahmed, R. A., Athanasopoulos, G. and Shang, H. L.
-#'   (2011). Optimal combination forecasts for hierarchical time series.
-#'   *Computational Statistics & Data Analysis*, 55(9), 2579-2589.
-#' @examples
-#' S <- rbind(diag(3), 1)
-#' reconcile(rbind(c(1, 2, 3)), S)
-#' reconcile_ols(rbind(c(1, 2, 3, 10)), S)
-#' @name reconcile
-NULL
-
-#' @rdname reconcile
-#' @export
-reconcile <- function(yhatB, S) {
-  yhatB <- as.matrix(yhatB)
-  if (ncol(yhatB) != ncol(S)) {
-    stop("`yhatB` must have one column per bottom series.", call. = FALSE)
-  }
-  yhatB %*% t(S)
-}
-
-#' @rdname reconcile
-#' @export
-reconcile_ols <- function(yhat, S) {
-  yhat <- as.matrix(yhat)
-  if (ncol(yhat) != nrow(S)) {
-    stop("`yhat` must have one column for every series (all rows of `S`), ",
-         "not only the bottom series. Use reconcile() for bottom-up forecasts.",
-         call. = FALSE)
-  }
-  t(qr.fitted(qr(S), t(yhat)))
-}
-
-#' Shrink bottom-level forecasts
+#' With `e_t` the bottom-level errors and `H` the upper rows of the summing
+#' matrix, the objective is
+#' `sum_i sum_t e_it^2 + sum_t sum_u lambda_u (H e_t)_u^2`.
+#' The first term uses the last segment of each series and the second the period
+#' common to all last segments. This is generalised least squares, solved
+#' exactly. It has **no effect** when all series have the same regressors and
+#' segment, for example with `order = 0` and no changepoints.
 #'
-#' Returns `argmin_b wB ||b - yhatB||^2 + wU b' H' diag(lambda) H b` for each
-#' horizon, where `H` holds the upper rows of the summing matrix, `wB` is the
-#' bottom weight and `wU` the sum of the middle and top weights.
+#' The approach follows Shiratori, Kobayashi and Takano (2020) and Akuffo (2025);
+#' see `citation("hierCP")`.
 #'
-#' This objective is **under revision**. It shrinks upper-level forecasts towards
-#' zero, not towards data. The original tuning criterion is minimised by
-#' `lambda = 0` for any data, so `tune = TRUE` returns the forecasts unchanged.
+#' If `lambda` is `NULL`, one value for all upper series is chosen from `grid`
+#' by rolling-origin validation on `Y`. Changepoints are detected again in every
+#' training period, so no later data are used. The criterion is the squared
+#' error of all series, each divided by its noise variance.
 #'
-#' @param Y Numeric matrix, bottom series in the first columns.
+#' @param Y Numeric matrix, one column per series, bottom series first.
 #' @param hierarchy Object from [new_hierarchy()].
 #' @param h Forecast horizon.
-#' @param weights Named vector with elements `bottom`, `mid` and `top`.
-#' @param lambda Non-negative penalties, one per upper series; default 1. Used
-#'   only if `tune = FALSE`.
-#' @param tune If `TRUE`, use the minimiser of the original criterion
-#'   (`lambda = 0`).
-#' @param yhatB Matrix (h x bottom series) of base forecasts. If `NULL`, they
-#'   are computed from the last 24 observations of each series.
-#' @return List with `yhatB`, the adjusted `yhatB_star`, and `lambda`.
+#' @param lambda Non-negative weight: one value, one per upper series, or `NULL`
+#'   to choose it.
+#' @param order Autoregressive order. It is reduced for short or constant
+#'   segments.
+#' @param taus List of changepoints, at least for the bottom series. Default
+#'   `detect(Y)`.
+#' @param detect Function returning such a list for a data matrix. Default
+#'   [detect_cp_independent()].
+#' @param grid Candidate values of `lambda`.
+#' @param n_origins Number of validation periods.
+#' @return List with the coherent forecasts `ytilde` (h x series), the forecasts
+#'   `yhatB` and `yhatB_star` of the bottom series with `lambda = 0` and with the
+#'   chosen `lambda`, `lambda` itself, the `coefficients` (intercept, then lags,
+#'   for each bottom series), and `validation`, the criterion for each value of
+#'   `grid`, or `NULL`.
+#' @references Shiratori, T., Kobayashi, K. and Takano, Y. (2020). Prediction of
+#'   hierarchical time series using structured regularization and its application
+#'   to artificial neural networks. *PLoS ONE*, 15(11), e0242099.
 #' @examples
-#' hier <- new_hierarchy(rbind(diag(2), 1), c(1, 1, 0))
-#' structured_fit(hierarchy = hier, h = 1, yhatB = rbind(c(4, 6)),
-#'                lambda = 0.5, tune = FALSE)
+#' sim <- sim_hier_data(Tn = 100, phi = 0.5, seed = 1)
+#' hier <- new_hierarchy(sim$S, sim$levels)
+#' fit <- structured_fit(sim$Y, hier, h = 3, taus = sim$cps, lambda = 1)
+#' fit$ytilde
 #' @export
-structured_fit <- function(Y = NULL, hierarchy, h,
-                           weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
-                           lambda = NULL, tune = TRUE, yhatB = NULL) {
+structured_fit <- function(Y, hierarchy, h, lambda = NULL, order = 1, taus = NULL,
+                           detect = NULL, grid = c(0, 10^seq(-2, 2, by = 0.5)),
+                           n_origins = 5) {
   h <- check_horizon(h)
-  nb <- hierarchy$nb
-  H <- H_from_S(hierarchy$S)
-
-  if (is.null(yhatB)) {
-    Y <- check_Y(Y)
-    yhatB <- vapply(seq_len(nb), function(i) {
-      as.numeric(base_forecast_last_segment(utils::tail(Y[, i], 24), h))
-    }, numeric(h))
-    yhatB <- matrix(yhatB, nrow = h)
+  Y <- check_Y(Y, hierarchy$nt)
+  if (!is.numeric(order) || length(order) != 1L || is.na(order) || order < 0 || order %% 1 != 0) {
+    stop("`order` must be a single non-negative integer.", call. = FALSE)
   }
-  if (!is.matrix(yhatB) || !identical(dim(yhatB), c(h, nb))) {
-    stop("`yhatB` must be a matrix with `h` rows and one column per bottom series.",
+  H <- H_from_S(hierarchy$S)
+  if (is.null(detect)) detect <- detect_cp_independent
+  if (is.null(taus)) taus <- detect(Y)
+
+  validation <- NULL
+  if (nrow(H) == 0L) {
+    lambda <- numeric(0)
+  } else if (is.null(lambda)) {
+    validation <- validate_lambda(Y, hierarchy, h, order, detect, grid, n_origins)
+    lambda <- validation$lambda[which.min(validation$loss)]
+  }
+  lambda <- check_lambda(lambda, nrow(H))
+
+  YB <- Y[, seq_len(hierarchy$nb), drop = FALSE]
+  fit <- structured_ar(YB, H, taus, order, lambda)
+  yhatB_star <- forecast_ar(YB, fit, h)
+  yhatB <- if (all(lambda == 0)) yhatB_star else {
+    forecast_ar(YB, structured_ar(YB, H, taus, order, 0 * lambda), h)
+  }
+  ytilde <- reconcile(yhatB_star, hierarchy$S)
+  colnames(ytilde) <- hierarchy$names
+  list(ytilde = ytilde, yhatB = yhatB, yhatB_star = yhatB_star, lambda = lambda,
+       coefficients = fit, validation = validation)
+}
+
+check_lambda <- function(lambda, n_upper) {
+  if (length(lambda) == 1L) lambda <- rep(lambda, n_upper)
+  if (!is.numeric(lambda) || length(lambda) != n_upper ||
+      any(!is.finite(lambda)) || any(lambda < 0)) {
+    stop("`lambda` must have one non-negative value, or one per upper series.",
          call. = FALSE)
   }
+  lambda
+}
 
-  if (tune) {
-    lambda <- numeric(nrow(H))
-  } else if (is.null(lambda)) {
-    lambda <- rep(1, nrow(H))
-  }
-  if (length(lambda) != nrow(H) || anyNA(lambda) || any(lambda < 0)) {
-    stop("`lambda` must have one non-negative value per upper series.", call. = FALSE)
-  }
+# Joint least squares fit. Returns a list of coefficients c(intercept, lags).
+structured_ar <- function(YB, H, taus, order, lambda) {
+  n <- nrow(YB)
+  nb <- ncol(YB)
+  design <- lapply(seq_len(nb), function(i) {
+    tau <- taus[[i]]
+    ar_design(YB[, i], if (length(tau)) max(tau) else 0L, order)
+  })
+  size <- vapply(design, function(d) ncol(d$X), integer(1))
+  block <- split(seq_len(sum(size)), rep(seq_len(nb), size))
+  first <- max(vapply(design, function(d) d$rows[1], numeric(1)))
+  shared <- seq.int(first, n)
+  Q <- crossprod(H, lambda * H)
 
-  if (all(lambda == 0)) return(list(yhatB = yhatB, yhatB_star = yhatB, lambda = lambda))
-  wB <- weights[["bottom"]]
-  wU <- weights[["mid"]] + weights[["top"]]
-  M <- wB * diag(nb) + wU * crossprod(H, lambda * H)
-  list(yhatB = yhatB, yhatB_star = t(solve(M, wB * t(yhatB))), lambda = lambda)
+  A <- matrix(0, sum(size), sum(size))
+  b <- numeric(sum(size))
+  for (i in seq_len(nb)) {
+    di <- design[[i]]
+    Xi <- di$X[match(shared, di$rows), , drop = FALSE]
+    A[block[[i]], block[[i]]] <- crossprod(di$X)
+    b[block[[i]]] <- crossprod(di$X, di$y)
+    for (j in which(Q[i, ] != 0)) {
+      dj <- design[[j]]
+      k <- match(shared, dj$rows)
+      A[block[[i]], block[[j]]] <- A[block[[i]], block[[j]]] +
+        Q[i, j] * crossprod(Xi, dj$X[k, , drop = FALSE])
+      b[block[[i]]] <- b[block[[i]]] + Q[i, j] * crossprod(Xi, dj$y[k])
+    }
+  }
+  # Columns differ greatly in scale (intercept against lags).
+  d <- 1 / sqrt(diag(A))
+  theta <- d * solve(A * tcrossprod(d), d * b)
+  lapply(seq_len(nb), function(i) {
+    th <- theta[block[[i]]]
+    m <- design[[i]]$centre # undo centring
+    c(m + th[1] - m * sum(th[-1]), th[-1])
+  })
+}
+
+# Regression of x[t] on 1, x[t - 1], ..., x[t - p] within the segment after
+# `start`, centred for numerical stability.
+ar_design <- function(x, start, order) {
+  seg <- x[(start + 1):length(x)]
+  m <- length(seg)
+  centre <- mean(seg)
+  seg <- seg - centre
+  p <- min(order, max(0, floor((m - 2) / 3)))
+  repeat {
+    k <- seq_len(m - p) + p
+    X <- cbind(rep(1, m - p), if (p > 0) matrix(seg[outer(k, seq_len(p), "-")], m - p))
+    if (p == 0 || (max(abs(seg)) > 1e-10 * abs(centre) && qr(X)$rank == p + 1)) break
+    p <- p - 1
+  }
+  list(X = X, y = seg[k], rows = start + k, centre = centre)
+}
+
+forecast_ar <- function(YB, coefs, h) {
+  n <- nrow(YB)
+  out <- vapply(seq_along(coefs), function(i) {
+    x <- YB[, i]
+    cf <- coefs[[i]]
+    for (t in n + seq_len(h)) x[t] <- cf[1] + sum(cf[-1] * x[t - seq_along(cf[-1])])
+    x[n + seq_len(h)]
+  }, numeric(h))
+  matrix(out, nrow = h)
+}
+
+validate_lambda <- function(Y, hierarchy, h, order, detect, grid, n_origins) {
+  check_lambda(grid, length(grid))
+  n <- nrow(Y)
+  origins <- n - h * seq_len(n_origins)
+  origins <- origins[origins >= max(20, n / 2)]
+  if (!length(origins)) {
+    warning("Too few observations to choose `lambda`; using 0.", call. = FALSE)
+    return(data.frame(lambda = 0, loss = 0))
+  }
+  H <- H_from_S(hierarchy$S)
+  bottom <- seq_len(hierarchy$nb)
+  loss <- numeric(length(grid))
+  for (o in origins) {
+    past <- Y[seq_len(o), , drop = FALSE]
+    taus <- detect(past)
+    scale <- apply(past, 2, noise_variance)
+    scale[scale == 0] <- 1
+    actual <- Y[o + seq_len(h), , drop = FALSE]
+    YB <- past[, bottom, drop = FALSE]
+    for (g in seq_along(grid)) {
+      fit <- structured_ar(YB, H, taus, order, rep(grid[g], nrow(H)))
+      e <- actual - reconcile(forecast_ar(YB, fit, h), hierarchy$S)
+      loss[g] <- loss[g] + mean(colMeans(e^2) / scale) / length(origins)
+    }
+  }
+  data.frame(lambda = grid, loss = loss)
 }

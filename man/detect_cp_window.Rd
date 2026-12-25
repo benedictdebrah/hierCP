@@ -20,7 +20,9 @@ detect_cp_window(
 \item{w}{Deprecated and ignored. It formerly limited the number of candidate
 starts, which forced false changepoints about every \code{w} observations.}
 
-\item{beta}{Non-negative penalty per changepoint. Default \code{log(length(x))}.}
+\item{beta}{Non-negative penalty per changepoint. Default \code{\link[=cp_penalty]{cp_penalty()}},
+using the Gaussian version for \link{segment_cost_gaussian}. Required for a
+user-supplied cost.}
 
 \item{cost_fun}{\link{segment_cost_mean}, \link{segment_cost_gaussian}, or a function
 \code{f(x, a, b)} returning the cost of \code{x[a:b]}.}
@@ -31,8 +33,8 @@ has more, the best solution with at most \code{max_cp} is found exactly.}
 \item{extra_penalty}{Optional function of a changepoint location returning an
 additional non-negative penalty (\code{Inf} forbids that location).}
 
-\item{min_seg_len}{Minimum segment length. Default 1, or 2 for
-\link{segment_cost_gaussian}, which must be at least 2.}
+\item{min_seg_len}{Minimum segment length. Default 1, or 5 for
+\link{segment_cost_gaussian}, for which it must be at least 2.}
 }
 \value{
 Integer vector of changepoints in increasing order. Each is the last
@@ -52,14 +54,13 @@ imposed, the drop is delayed until a segment starting after \code{t} is feasible
 User-supplied costs are not pruned, because that property is unknown.
 
 The mean cost is the raw residual sum of squares, so \code{beta} must be on the
-scale of the data variance. The default \code{log(n)} suits neither data whose
-noise variance differs from 1 nor strict control of false positives;
-\code{2 * sigma^2 * log(n)} is a common choice.
+scale of the noise variance; the default from \code{\link[=cp_penalty]{cp_penalty()}} estimates it.
+Independent noise is assumed: autocorrelation causes false changepoints.
 }
 \examples{
 set.seed(1)
 x <- c(rnorm(50), rnorm(50, mean = 4))
-detect_cp_window(x, beta = 2 * log(100))
+detect_cp_window(x)
 }
 \references{
 Killick, R., Fearnhead, P. and Eckley, I. A. (2012). Optimal

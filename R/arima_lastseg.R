@@ -15,6 +15,11 @@ arima_lastseg_forecast <- function(x, h, n_star = NULL) {
   x <- check_series(x)
   h <- check_horizon(h)
   if (length(x) < 3) return(rep(mean(x), h))
+  arima_model(x, h)$forecast
+}
+
+arima_model <- function(x, h) {
   fit <- forecast::auto.arima(x, stepwise = FALSE, approximation = TRUE)
-  as.numeric(forecast::forecast(fit, h = h)$mean)
+  list(forecast = as.numeric(forecast::forecast(fit, h = h)$mean),
+       residuals = as.numeric(stats::residuals(fit)))
 }

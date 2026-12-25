@@ -24,8 +24,9 @@ the suggested package 'xgboost' and at least 10 observations; shorter
 segments use ARIMA.}
 }
 \value{
-Numeric vector of \code{h} forecasts, with the model used in attribute
-\code{"model"}.
+Numeric vector of \code{h} forecasts. Attribute \code{"model"} is the model used
+and \code{"residuals"} its in-sample residuals (\code{NA} where not available; always
+for XGBoost, whose in-sample errors are not representative).
 }
 \description{
 Uses GM(1,1) for short segments if requested through \code{n_star}, and \code{model}

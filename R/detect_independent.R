@@ -5,8 +5,7 @@
 #' @param Y Numeric matrix with one column per series.
 #' @param levels Unused; kept for compatibility.
 #' @param betas Penalty per changepoint, one value per series. The default
-#'   `log(nrow(Y))` assumes unit noise variance and gives frequent false
-#'   positives; see [detect_cp_window()].
+#'   is [cp_penalty()] applied to each series.
 #' @param w Deprecated and ignored.
 #' @param cost `"mean"` or `"gaussian"` (mean and variance).
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
@@ -14,7 +13,7 @@
 #' @examples
 #' set.seed(1)
 #' Y <- cbind(c(rnorm(40), rnorm(40, 5)), rnorm(80))
-#' detect_cp_independent(Y, betas = rep(2 * log(80), 2))
+#' detect_cp_independent(Y)
 #' @export
 detect_cp_independent <- function(Y, levels = NULL, betas = NULL, w = NULL,
                                   cost = c("mean", "gaussian"),
@@ -23,10 +22,19 @@ detect_cp_independent <- function(Y, levels = NULL, betas = NULL, w = NULL,
   warn_window(w)
   Y <- check_Y(Y)
   p <- ncol(Y)
-  if (is.null(betas)) betas <- rep(log(nrow(Y)), p)
-  if (length(betas) != p) stop("`betas` must have one value per series.", call. = FALSE)
+  betas <- series_penalties(Y, betas, cost)
   lapply(seq_len(p), function(j) {
     detect_cp_window(Y[, j], beta = betas[j], cost_fun = cost_function(cost),
                      min_seg_len = min_seg_len)
   })
+}
+
+series_penalties <- function(Y, betas, cost) {
+  if (is.null(betas)) {
+    return(vapply(seq_len(ncol(Y)), function(j) cp_penalty(Y[, j], cost), numeric(1)))
+  }
+  if (length(betas) != ncol(Y)) {
+    stop("`betas` must have one value per series.", call. = FALSE)
+  }
+  betas
 }

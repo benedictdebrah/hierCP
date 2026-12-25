@@ -2,18 +2,19 @@
 % Please edit documentation in R/hierarchy.R
 \name{H_from_S}
 \alias{H_from_S}
-\title{Construct H (upper rows of S beyond bottom series)}
+\title{Upper rows of the summing matrix}
 \usage{
 H_from_S(S)
 }
 \arguments{
-\item{S}{Summing matrix.}
+\item{S}{Summing matrix, bottom series first.}
 }
 \value{
-Matrix H, with no rows if there are no upper series.
+The rows of \code{S} below the bottom series; none if there are no upper
+series.
 }
 \description{
-Construct H (upper rows of S beyond bottom series)
+Upper rows of the summing matrix
 }
 \examples{
 H_from_S(rbind(diag(2), 1))

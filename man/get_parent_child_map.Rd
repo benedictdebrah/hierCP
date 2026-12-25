@@ -2,19 +2,20 @@
 % Please edit documentation in R/hierarchy.R
 \name{get_parent_child_map}
 \alias{get_parent_child_map}
-\title{Extract parent/child relationships from hierarchy object}
+\title{Parents and children of each series}
 \usage{
 get_parent_child_map(hierarchy)
 }
 \arguments{
-\item{hierarchy}{hierarchy object (from new_hierarchy)}
+\item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 }
 \value{
 List with \code{parents} and \code{children}, each a list of indices per series.
-Only series exactly one level apart are related.
 }
 \description{
-Extract parent/child relationships from hierarchy object
+The parents of a series are the smallest aggregates that contain it, whatever
+the difference in level, so unbalanced hierarchies are supported. In grouped
+structures a series can have several parents.
 }
 \examples{
 get_parent_child_map(new_hierarchy(rbind(diag(2), 1), c(1, 1, 0)))

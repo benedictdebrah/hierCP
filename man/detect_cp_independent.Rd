@@ -19,8 +19,7 @@ detect_cp_independent(
 \item{levels}{Unused; kept for compatibility.}
 
 \item{betas}{Penalty per changepoint, one value per series. The default
-\code{log(nrow(Y))} assumes unit noise variance and gives frequent false
-positives; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
+is \code{\link[=cp_penalty]{cp_penalty()}} applied to each series.}
 
 \item{w}{Deprecated and ignored.}
 
@@ -37,5 +36,5 @@ Applies \code{\link[=detect_cp_window]{detect_cp_window()}} to every column. No 
 \examples{
 set.seed(1)
 Y <- cbind(c(rnorm(40), rnorm(40, 5)), rnorm(80))
-detect_cp_independent(Y, betas = rep(2 * log(80), 2))
+detect_cp_independent(Y)
 }

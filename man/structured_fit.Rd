@@ -2,51 +2,81 @@
 % Please edit documentation in R/structured_reg.R
 \name{structured_fit}
 \alias{structured_fit}
-\title{Shrink bottom-level forecasts}
+\title{Forecast with structured regularization}
 \usage{
 structured_fit(
-  Y = NULL,
+  Y,
   hierarchy,
   h,
-  weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
   lambda = NULL,
-  tune = TRUE,
-  yhatB = NULL
+  order = 1,
+  taus = NULL,
+  detect = NULL,
+  grid = c(0, 10^seq(-2, 2, by = 0.5)),
+  n_origins = 5
 )
 }
 \arguments{
-\item{Y}{Numeric matrix, bottom series in the first columns.}
+\item{Y}{Numeric matrix, one column per series, bottom series first.}
 
 \item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 
 \item{h}{Forecast horizon.}
 
-\item{weights}{Named vector with elements \code{bottom}, \code{mid} and \code{top}.}
+\item{lambda}{Non-negative weight: one value, one per upper series, or \code{NULL}
+to choose it.}
 
-\item{lambda}{Non-negative penalties, one per upper series; default 1. Used
-only if \code{tune = FALSE}.}
+\item{order}{Autoregressive order. It is reduced for short or constant
+segments.}
 
-\item{tune}{If \code{TRUE}, use the minimiser of the original criterion
-(\code{lambda = 0}).}
+\item{taus}{List of changepoints, at least for the bottom series. Default
+\code{detect(Y)}.}
 
-\item{yhatB}{Matrix (h x bottom series) of base forecasts. If \code{NULL}, they
-are computed from the last 24 observations of each series.}
+\item{detect}{Function returning such a list for a data matrix. Default
+\code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
+
+\item{grid}{Candidate values of \code{lambda}.}
+
+\item{n_origins}{Number of validation periods.}
 }
 \value{
-List with \code{yhatB}, the adjusted \code{yhatB_star}, and \code{lambda}.
+List with the coherent forecasts \code{ytilde} (h x series), the forecasts
+\code{yhatB} and \code{yhatB_star} of the bottom series with \code{lambda = 0} and with the
+chosen \code{lambda}, \code{lambda} itself, the \code{coefficients} (intercept, then lags,
+for each bottom series), and \code{validation}, the criterion for each value of
+\code{grid}, or \code{NULL}.
 }
 \description{
-Returns \verb{argmin_b wB ||b - yhatB||^2 + wU b' H' diag(lambda) H b} for each
-horizon, where \code{H} holds the upper rows of the summing matrix, \code{wB} is the
-bottom weight and \code{wU} the sum of the middle and top weights.
+Fits an autoregression with intercept to the last segment of every bottom
+series, choosing all coefficients jointly to minimise the squared one-step
+errors of the bottom series plus \code{lambda} times those of the upper series,
+and sums the bottom forecasts.
 }
 \details{
-This objective is \strong{under revision}. It shrinks upper-level forecasts towards
-zero, not towards data. The original tuning criterion is minimised by
-\code{lambda = 0} for any data, so \code{tune = TRUE} returns the forecasts unchanged.
+With \code{e_t} the bottom-level errors and \code{H} the upper rows of the summing
+matrix, the objective is
+\verb{sum_i sum_t e_it^2 + sum_t sum_u lambda_u (H e_t)_u^2}.
+The first term uses the last segment of each series and the second the period
+common to all last segments. This is generalised least squares, solved
+exactly. It has \strong{no effect} when all series have the same regressors and
+segment, for example with \code{order = 0} and no changepoints.
+
+The approach follows Shiratori, Kobayashi and Takano (2020) and Akuffo (2025);
+see \code{citation("hierCP")}.
+
+If \code{lambda} is \code{NULL}, one value for all upper series is chosen from \code{grid}
+by rolling-origin validation on \code{Y}. Changepoints are detected again in every
+training period, so no later data are used. The criterion is the squared
+error of all series, each divided by its noise variance.
 }
 \examples{
-hier <- new_hierarchy(rbind(diag(2), 1), c(1, 1, 0))
-structured_fit(hierarchy = hier, h = 1, yhatB = rbind(c(4, 6)),
-               lambda = 0.5, tune = FALSE)
+sim <- sim_hier_data(Tn = 100, phi = 0.5, seed = 1)
+hier <- new_hierarchy(sim$S, sim$levels)
+fit <- structured_fit(sim$Y, hier, h = 3, taus = sim$cps, lambda = 1)
+fit$ytilde
+}
+\references{
+Shiratori, T., Kobayashi, K. and Takano, Y. (2020). Prediction of
+hierarchical time series using structured regularization and its application
+to artificial neural networks. \emph{PLoS ONE}, 15(11), e0242099.
 }

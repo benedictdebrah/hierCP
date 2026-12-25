@@ -8,71 +8,74 @@ fit_forecast(
   Y,
   hierarchy,
   h = 6,
-  strategy = c("topdown", "bottomup", "independent"),
-  eta = 0,
+  strategy = c("independent", "topdown", "bottomup"),
+  eta = 1,
   w = NULL,
   soft_inherit_window = 5,
   cost = c("mean", "gaussian"),
   n_star = 0,
-  weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
-  tune_lambda = TRUE,
-  reconciliation = c("sum", "ols", "none"),
+  reconciliation = c("sum", "ols", "wls_struct", "wls_var", "mint", "structured", "none"),
   base_model = c("arima", "mean", "xgboost"),
   betas = NULL,
-  min_seg_len = NULL
+  min_seg_len = NULL,
+  inheritance = c("none", "soft", "strict"),
+  align_cap = 5,
+  lambda = NULL,
+  order = 1
 )
 }
 \arguments{
 \item{Y}{Numeric matrix with one column per series, ordered as the rows of
-the summing matrix (bottom series first).}
+the summing matrix (bottom series first). A warning is given if upper series
+are not the sums of the bottom series.}
 
 \item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 
 \item{h}{Forecast horizon.}
 
-\item{strategy}{Detection strategy: \code{"topdown"}, \code{"bottomup"} or
-\code{"independent"}. The first two are experimental; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}.}
+\item{strategy}{Detection strategy: \code{"independent"}, \code{"topdown"} or
+\code{"bottomup"}; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}} for the last two.}
 
-\item{eta}{Misalignment weight for the hierarchical strategies.}
+\item{eta, inheritance, soft_inherit_window, align_cap}{Options of the
+hierarchical strategies; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}.}
 
 \item{w}{Deprecated and ignored.}
-
-\item{soft_inherit_window}{Filter window for the hierarchical strategies.}
 
 \item{cost}{\code{"mean"} or \code{"gaussian"}.}
 
 \item{n_star, base_model}{Forecasting model; see \code{n_star} and \code{model} in
-\code{\link[=base_forecast_last_segment]{base_forecast_last_segment()}}.}
+\code{\link[=base_forecast_last_segment]{base_forecast_last_segment()}}. Not used by \code{"structured"}.}
 
-\item{weights, tune_lambda}{Passed to \code{\link[=structured_fit]{structured_fit()}}. With the default
-\code{tune_lambda = TRUE} forecasts are not shrunk.}
+\item{reconciliation}{\code{"sum"} (bottom-up); \code{"ols"}, \code{"wls_struct"},
+\code{"wls_var"} or \code{"mint"} (shrinkage), see \code{\link[=reconcile_forecasts]{reconcile_forecasts()}};
+\code{"structured"}, see \code{\link[=structured_fit]{structured_fit()}}; or \code{"none"} (base forecasts of all
+series, generally not coherent). \code{"wls_var"} and \code{"mint"} use only
+residuals after the last changepoint of each series.}
 
-\item{reconciliation}{\code{"sum"} (bottom-up), \code{"ols"}, or \code{"none"} (base
-forecasts of all series, generally not coherent).}
-
-\item{betas}{Penalties for \code{strategy = "independent"}; see
-\code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
+\item{betas}{Penalty per changepoint for each series; default \code{\link[=cp_penalty]{cp_penalty()}}.}
 
 \item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
+
+\item{lambda, order}{Options of \code{\link[=structured_fit]{structured_fit()}}.}
 }
 \value{
 List with
 \item{taus}{changepoints of each series;}
-\item{yhatB, yhatB_star}{bottom forecasts before and after shrinkage;}
-\item{ytilde}{h x (number of series) matrix of final forecasts;}
-\item{lambda}{shrinkage penalties;}
-\item{models}{model used for each series, \code{NA} if it was not forecast
-directly.}
+\item{base}{h x (number of series) matrix of base forecasts, \code{NA} for upper
+series if they are not used;}
+\item{ytilde}{matrix of final forecasts;}
+\item{models}{model used for each series, or \code{NA};}
+\item{lambda}{weights used by \code{"structured"}, otherwise \code{NULL}.}
 }
 \description{
 Detects changepoints in every series, forecasts each from the observations
-after its last changepoint, and combines the forecasts.
+after its last changepoint, and makes the forecasts coherent.
 }
 \examples{
-sim <- sim_hier_data(Tn = 80)
-hier <- new_hierarchy(sim$S, sim$levels)
-fit <- fit_forecast(sim$Y, hier, h = 3, strategy = "independent",
-                    betas = 2 * log(80) * c(1, 1, 1, 3), base_model = "mean")
+sim <- sim_hier_data(Tn = 100, seed = 1)
+hier <- new_hierarchy(sim$S, sim$levels, colnames(sim$Y))
+fit <- fit_forecast(sim$Y, hier, h = 3, base_model = "mean",
+                    reconciliation = "mint")
 fit$taus
 fit$ytilde
 }

@@ -1,67 +1,94 @@
 #' Top-down and bottom-up changepoint detection
 #'
-#' Heuristics that pass changepoints from one level of the hierarchy to the
-#' next. Each series is segmented by [detect_cp_window()] with penalty
-#' `log(n) / (1 + level)`. Changepoints further than the soft window from every
-#' changepoint of the related series are then dropped, unless that would drop
-#' all of them.
+#' Segments one series at a time, using the changepoints already found in
+#' related series as a guide: those of the parents for `detect_cp_topdown()`,
+#' and those of the children for `detect_cp_bottomup()`. Series without
+#' relatives are segmented without a guide.
 #'
-#' These procedures are **experimental and under revision**. The penalty does not
-#' account for noise variance and gives many false positives; the final filter
-#' can remove genuine changes; and with `eta > 0` the penalty is the summed
-#' distance to *all* related changepoints, so it also penalises aligned ones.
-#' Prefer [detect_cp_independent()] with a suitable penalty.
+#' A changepoint at `t` costs `beta + eta * v * min(align_cap, d(t))`, where
+#' `d(t)` is the distance to the nearest guide changepoint (infinite if there is
+#' none) and `v` is [noise_variance()] for the mean cost and 1 for the Gaussian
+#' cost. Aligned changepoints incur no extra cost, and the extra cost never
+#' exceeds `eta * v * align_cap`, so strong unaligned changes are still found.
+#' This matters because opposite changes in two children can cancel in their
+#' parent.
+#'
+#' `inheritance` can also restrict where changepoints are allowed: `"soft"`
+#' allows only locations within the soft window of a guide changepoint, and
+#' `"strict"` only the guide changepoints themselves. If the relatives have no
+#' changepoints, none are then allowed. Given the guide, each series is
+#' segmented optimally, but errors in the guide are passed on and are not
+#' revised.
+#'
+#' Whether these strategies improve on [detect_cp_independent()] has not been
+#' established.
 #'
 #' @param Y Numeric matrix, columns ordered as the rows of the summing matrix.
 #' @param hierarchy Object from [new_hierarchy()].
-#' @param eta Weight of the misalignment penalty (0 for none).
+#' @param eta Non-negative weight of the misalignment penalty.
 #' @param w Deprecated and ignored.
-#' @param soft_inherit_window,soft_aggregate_window Largest distance to a
-#'   parent's (top-down) or child's (bottom-up) changepoint; 0 disables the
-#'   filter.
+#' @param soft_inherit_window,soft_aggregate_window Largest distance to a guide
+#'   changepoint when `inheritance = "soft"`.
 #' @param cost `"mean"` or `"gaussian"` (mean and variance).
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
+#' @param inheritance `"none"`, `"soft"` or `"strict"`.
+#' @param align_cap Distance beyond which misalignment costs no more.
+#' @param betas Penalty per changepoint for each series; default [cp_penalty()].
 #' @return List with one integer vector of changepoints per series.
 #' @examples
-#' sim <- sim_hier_data(Tn = 80)
+#' sim <- sim_hier_data(Tn = 80, seed = 1)
 #' hier <- new_hierarchy(sim$S, sim$levels)
 #' detect_cp_topdown(sim$Y, hier)
-#' detect_cp_bottomup(sim$Y, hier)
+#' detect_cp_bottomup(sim$Y, hier, inheritance = "soft")
 #' @name detect_hierarchical
 NULL
 
 #' @rdname detect_hierarchical
 #' @export
-detect_cp_topdown <- function(Y, hierarchy, eta = 0, w = NULL,
+detect_cp_topdown <- function(Y, hierarchy, eta = 1, w = NULL,
                               soft_inherit_window = 5,
-                              cost = c("mean", "gaussian"), min_seg_len = NULL) {
+                              cost = c("mean", "gaussian"), min_seg_len = NULL,
+                              inheritance = c("none", "soft", "strict"),
+                              align_cap = 5, betas = NULL) {
   warn_window(w)
   detect_sequential(Y, hierarchy, eta, soft_inherit_window, match.arg(cost),
-                    min_seg_len, order = "topdown")
+                    min_seg_len, match.arg(inheritance), align_cap, betas,
+                    direction = "topdown")
 }
 
 # Visits levels in order; each series is guided by already visited relatives.
-detect_sequential <- function(Y, hierarchy, eta, window, cost, min_seg_len, order) {
+detect_sequential <- function(Y, hierarchy, eta, window, cost, min_seg_len,
+                              inheritance, align_cap, betas, direction) {
   Y <- check_Y(Y, hierarchy$nt)
-  levels <- hierarchy$levels
-  n <- nrow(Y)
+  check_non_negative(eta, "eta")
+  check_non_negative(window, "soft window")
+  check_non_negative(align_cap, "align_cap")
+  betas <- series_penalties(Y, betas, cost)
   map <- get_parent_child_map(hierarchy)
-  relatives <- if (order == "topdown") map$parents else map$children
+  relatives <- if (direction == "topdown") map$parents else map$children
+  reach <- switch(inheritance, none = Inf, soft = window, strict = 0)
   taus <- rep(list(integer(0)), ncol(Y))
 
-  for (j in base::order(levels, decreasing = order == "bottomup")) {
-    guide <- unlist(taus[relatives[[j]]])
-    penalty <- if (eta > 0 && length(guide)) {
-      function(t) eta * misalignment_R(t, guide)
+  for (j in order(hierarchy$levels, decreasing = direction == "bottomup")) {
+    penalty <- NULL
+    if (length(relatives[[j]])) {
+      guide <- unlist(taus[relatives[[j]]])
+      unit <- if (cost == "mean") noise_variance(Y[, j]) else 1
+      penalty <- alignment_penalty(guide, eta * unit, align_cap, reach)
     }
-    tau <- detect_cp_window(Y[, j], beta = log(n) / (1 + levels[j]),
-                            cost_fun = cost_function(cost),
-                            extra_penalty = penalty, min_seg_len = min_seg_len)
-    if (window > 0 && length(guide)) {
-      keep <- vapply(tau, function(t) any(abs(guide - t) <= window), logical(1))
-      if (any(keep)) tau <- tau[keep]
-    }
-    taus[[j]] <- tau
+    taus[[j]] <- detect_cp_window(Y[, j], beta = betas[j],
+                                  cost_fun = cost_function(cost),
+                                  extra_penalty = penalty,
+                                  min_seg_len = min_seg_len)
   }
   taus
+}
+
+alignment_penalty <- function(guide, weight, cap, reach = Inf) {
+  force(guide); force(weight); force(cap); force(reach)
+  function(t) {
+    d <- if (length(guide)) min(abs(guide - t)) else Inf
+    if (d > reach || (is.finite(reach) && !length(guide))) return(Inf)
+    weight * min(cap, d)
+  }
 }

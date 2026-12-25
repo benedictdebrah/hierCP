@@ -12,22 +12,23 @@
 #' User-supplied costs are not pruned, because that property is unknown.
 #'
 #' The mean cost is the raw residual sum of squares, so `beta` must be on the
-#' scale of the data variance. The default `log(n)` suits neither data whose
-#' noise variance differs from 1 nor strict control of false positives;
-#' `2 * sigma^2 * log(n)` is a common choice.
+#' scale of the noise variance; the default from [cp_penalty()] estimates it.
+#' Independent noise is assumed: autocorrelation causes false changepoints.
 #'
 #' @param x Numeric vector without missing values.
 #' @param w Deprecated and ignored. It formerly limited the number of candidate
 #'   starts, which forced false changepoints about every `w` observations.
-#' @param beta Non-negative penalty per changepoint. Default `log(length(x))`.
+#' @param beta Non-negative penalty per changepoint. Default [cp_penalty()],
+#'   using the Gaussian version for [segment_cost_gaussian]. Required for a
+#'   user-supplied cost.
 #' @param cost_fun [segment_cost_mean], [segment_cost_gaussian], or a function
 #'   `f(x, a, b)` returning the cost of `x[a:b]`.
 #' @param max_cp Maximum number of changepoints. If the unconstrained solution
 #'   has more, the best solution with at most `max_cp` is found exactly.
 #' @param extra_penalty Optional function of a changepoint location returning an
 #'   additional non-negative penalty (`Inf` forbids that location).
-#' @param min_seg_len Minimum segment length. Default 1, or 2 for
-#'   [segment_cost_gaussian], which must be at least 2.
+#' @param min_seg_len Minimum segment length. Default 1, or 5 for
+#'   [segment_cost_gaussian], for which it must be at least 2.
 #' @return Integer vector of changepoints in increasing order. Each is the last
 #'   index of a segment; the end of the series is not included.
 #' @references Killick, R., Fearnhead, P. and Eckley, I. A. (2012). Optimal
@@ -36,7 +37,7 @@
 #' @examples
 #' set.seed(1)
 #' x <- c(rnorm(50), rnorm(50, mean = 4))
-#' detect_cp_window(x, beta = 2 * log(100))
+#' detect_cp_window(x)
 #' @export
 detect_cp_window <- function(x, w = NULL, beta = NULL,
                              cost_fun = segment_cost_mean, max_cp = Inf,
@@ -44,7 +45,13 @@ detect_cp_window <- function(x, w = NULL, beta = NULL,
   warn_window(w)
   x <- check_series(x)
   n <- length(x)
-  if (is.null(beta)) beta <- log(n)
+  gaussian <- identical(cost_fun, segment_cost_gaussian)
+  if (is.null(beta)) {
+    if (!gaussian && !identical(cost_fun, segment_cost_mean)) {
+      stop("`beta` is required with a user-supplied cost.", call. = FALSE)
+    }
+    beta <- cp_penalty(x, if (gaussian) "gaussian" else "mean")
+  }
   if (!is.numeric(beta) || length(beta) != 1L || !is.finite(beta) || beta < 0) {
     stop("`beta` must be a single non-negative number.", call. = FALSE)
   }
@@ -52,8 +59,7 @@ detect_cp_window <- function(x, w = NULL, beta = NULL,
     stop("`max_cp` must be a single non-negative number.", call. = FALSE)
   }
 
-  gaussian <- identical(cost_fun, segment_cost_gaussian)
-  if (is.null(min_seg_len)) min_seg_len <- if (gaussian) 2L else 1L
+  if (is.null(min_seg_len)) min_seg_len <- if (gaussian) 5L else 1L
   if (!is.numeric(min_seg_len) || length(min_seg_len) != 1L ||
       !is.finite(min_seg_len) || min_seg_len < 1 || min_seg_len %% 1 != 0) {
     stop("`min_seg_len` must be a single positive integer.", call. = FALSE)
