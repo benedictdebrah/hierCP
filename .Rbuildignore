@@ -6,3 +6,12 @@
 ^data-raw$
 ^\.vscode$
 ^README\.Rmd$
+^LICENSE\.md$
+^\.RData$
+^\.Rhistory$
+^AUDIT\.md$
+^MATHEMATICAL_METHODOLOGY\.md$
+^DEVELOPMENT_PLAN\.md$
+^PROPOSAL_REVIEW\.md$
+^example_usage\.R$
+^test_functions\.R$
