@@ -51,6 +51,11 @@ results were not valid (see `AUDIT.md` in the repository).
 * `rolling_origin()`, `cp_accuracy()`, `cp_penalty()`, `noise_variance()`.
 * `detect_cp_coupled()` and `strategy = "coupled"`: all series segmented under one
   objective.
+* `deseasonalise()` and the `period` argument of `fit_forecast()` for additive
+  seasonality.
+* `cost = "trend"` and `segment_cost_trend()` for changes in level and slope.
+* `strategy = "none"` ignores changepoints, for comparison.
+* Vignette on road casualties and the seat belt law.
 * `cp_penalty(autocorrelation = TRUE)` and `noise_ar1()` for autocorrelated noise.
   `betas` may be a function of the series, so that penalties are recomputed in
   every training period.
@@ -59,7 +64,8 @@ results were not valid (see `AUDIT.md` in the repository).
 
 ## Known limitations
 
-* Trend and seasonality cause false changepoints, as does autocorrelation with
-  the default penalty.
+* By default, trend, seasonality and autocorrelation cause false changepoints. See
+  `cost`, `period` and `cp_penalty()`.
+* Seasonal effects must be additive and constant.
 * In simulations the hierarchical strategies improved on independent detection
   only when changes were shared (see `SIMULATION_RESULTS.md` in the repository).

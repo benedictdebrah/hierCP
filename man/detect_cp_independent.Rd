@@ -9,7 +9,7 @@ detect_cp_independent(
   levels = NULL,
   betas = NULL,
   w = NULL,
-  cost = c("mean", "gaussian"),
+  cost = c("mean", "gaussian", "trend"),
   min_seg_len = NULL
 )
 }
@@ -24,7 +24,8 @@ use \code{function(x) cp_penalty(x, autocorrelation = TRUE)}.}
 
 \item{w}{Deprecated and ignored.}
 
-\item{cost}{\code{"mean"} or \code{"gaussian"} (mean and variance).}
+\item{cost}{\code{"mean"}, \code{"gaussian"} (mean and variance) or \code{"trend"} (level and
+slope); see \code{\link[=segment_cost_mean]{segment_cost_mean()}}.}
 
 \item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 }

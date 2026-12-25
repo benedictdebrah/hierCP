@@ -18,3 +18,4 @@
 ^CLAUDE\.md$
 ^memory$
 ^SIMULATION_RESULTS\.md$
+^_pkgdown\.yml$

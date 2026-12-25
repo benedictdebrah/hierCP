@@ -7,8 +7,7 @@
 #'
 #' A changepoint at `t` costs `beta + eta * v * min(align_cap, d(t))`, where
 #' `d(t)` is the distance to the nearest guide changepoint (infinite if there is
-#' none) and `v` is [noise_variance()] for the mean cost and 1 for the Gaussian
-#' cost. Aligned changepoints incur no extra cost, and the extra cost never
+#' none) and `v` is [noise_variance()], or 1 for the Gaussian cost. Aligned changepoints incur no extra cost, and the extra cost never
 #' exceeds `eta * v * align_cap`, so strong unaligned changes are still found.
 #' This matters because opposite changes in two children can cancel in their
 #' parent.
@@ -35,7 +34,8 @@
 #' @param w Deprecated and ignored.
 #' @param soft_inherit_window,soft_aggregate_window Largest distance to a guide
 #'   changepoint when `inheritance = "soft"`.
-#' @param cost `"mean"` or `"gaussian"` (mean and variance).
+#' @param cost `"mean"`, `"gaussian"` (mean and variance) or `"trend"` (level and
+#'   slope); see [segment_cost_mean()].
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
 #' @param inheritance `"none"`, `"soft"` or `"strict"`.
 #' @param align_cap Distance beyond which misalignment costs no more.
@@ -54,7 +54,7 @@ NULL
 #' @export
 detect_cp_topdown <- function(Y, hierarchy, eta = 1, w = NULL,
                               soft_inherit_window = 5,
-                              cost = c("mean", "gaussian"), min_seg_len = NULL,
+                              cost = c("mean", "gaussian", "trend"), min_seg_len = NULL,
                               inheritance = c("none", "soft", "strict"),
                               align_cap = 5, betas = NULL) {
   warn_window(w)
@@ -80,7 +80,7 @@ detect_sequential <- function(Y, hierarchy, eta, window, cost, min_seg_len,
     penalty <- NULL
     if (length(relatives[[j]])) {
       guide <- unlist(taus[relatives[[j]]])
-      unit <- if (cost == "mean") noise_variance(Y[, j]) else 1
+      unit <- if (cost == "gaussian") 1 else noise_variance(Y[, j])
       penalty <- alignment_penalty(guide, eta * unit, align_cap, reach)
     }
     taus[[j]] <- detect_cp_window(Y[, j], beta = betas[j],

@@ -19,16 +19,18 @@
 #' @param w Deprecated and ignored. It formerly limited the number of candidate
 #'   starts, which forced false changepoints about every `w` observations.
 #' @param beta Non-negative penalty per changepoint. Default [cp_penalty()],
-#'   using the Gaussian version for [segment_cost_gaussian]. Required for a
+#'   using the version for the chosen cost. Required for a
 #'   user-supplied cost.
-#' @param cost_fun [segment_cost_mean], [segment_cost_gaussian], or a function
-#'   `f(x, a, b)` returning the cost of `x[a:b]`.
+#' @param cost_fun [segment_cost_mean], [segment_cost_gaussian],
+#'   [segment_cost_trend], or a function `f(x, a, b)` returning the cost of
+#'   `x[a:b]`.
 #' @param max_cp Maximum number of changepoints. If the unconstrained solution
 #'   has more, the best solution with at most `max_cp` is found exactly.
 #' @param extra_penalty Optional function of a changepoint location returning an
 #'   additional non-negative penalty (`Inf` forbids that location).
 #' @param min_seg_len Minimum segment length. Default 1, or 5 for
-#'   [segment_cost_gaussian], for which it must be at least 2.
+#'   [segment_cost_gaussian] and [segment_cost_trend]. It must be at least 2 for
+#'   the Gaussian cost.
 #' @return Integer vector of changepoints in increasing order. Each is the last
 #'   index of a segment; the end of the series is not included.
 #' @references Killick, R., Fearnhead, P. and Eckley, I. A. (2012). Optimal
@@ -45,12 +47,12 @@ detect_cp_window <- function(x, w = NULL, beta = NULL,
   warn_window(w)
   x <- check_series(x)
   n <- length(x)
-  gaussian <- identical(cost_fun, segment_cost_gaussian)
+  cost_type <- cost_name(cost_fun)
   if (is.null(beta)) {
-    if (!gaussian && !identical(cost_fun, segment_cost_mean)) {
+    if (is.null(cost_type)) {
       stop("`beta` is required with a user-supplied cost.", call. = FALSE)
     }
-    beta <- cp_penalty(x, if (gaussian) "gaussian" else "mean")
+    beta <- cp_penalty(x, cost_type)
   }
   if (!is.numeric(beta) || length(beta) != 1L || !is.finite(beta) || beta < 0) {
     stop("`beta` must be a single non-negative number.", call. = FALSE)
@@ -59,12 +61,14 @@ detect_cp_window <- function(x, w = NULL, beta = NULL,
     stop("`max_cp` must be a single non-negative number.", call. = FALSE)
   }
 
-  if (is.null(min_seg_len)) min_seg_len <- if (gaussian) 5L else 1L
+  if (is.null(min_seg_len)) {
+    min_seg_len <- if (is.null(cost_type)) 1L else default_min_seg_len(cost_type)
+  }
   if (!is.numeric(min_seg_len) || length(min_seg_len) != 1L ||
       !is.finite(min_seg_len) || min_seg_len < 1 || min_seg_len %% 1 != 0) {
     stop("`min_seg_len` must be a single positive integer.", call. = FALSE)
   }
-  if (gaussian && min_seg_len < 2) {
+  if (identical(cost_type, "gaussian") && min_seg_len < 2) {
     stop("`min_seg_len` must be at least 2 for the Gaussian cost.", call. = FALSE)
   }
   if (n < 2 * min_seg_len || max_cp < 1) return(integer(0))
@@ -170,6 +174,28 @@ make_cost <- function(x, cost_fun) {
       eval = function(s, t) (t - s) * log(sse(s, t) / (t - s) + floor_v),
       prune = TRUE
     ))
+  }
+  if (identical(cost_fun, segment_cost_trend)) {
+    # The cost is unchanged by removing one line from the whole series, which
+    # avoids cancellation when the level or slope is large.
+    n <- length(x)
+    u <- seq_len(n) - (n + 1) / 2
+    x <- x - mean(x)
+    if (n > 1) x <- x - u * sum(u * x) / sum(u^2)
+    cu <- c(0, cumsum(u))
+    cuu <- c(0, cumsum(u^2))
+    cx <- c(0, cumsum(x))
+    cxx <- c(0, cumsum(x^2))
+    cux <- c(0, cumsum(u * x))
+    return(list(eval = function(s, t) {
+      m <- t - s
+      su <- cu[t + 1L] - cu[s + 1L]
+      sx <- cx[t + 1L] - cx[s + 1L]
+      suu <- cuu[t + 1L] - cuu[s + 1L] - su^2 / m
+      sux <- cux[t + 1L] - cux[s + 1L] - su * sx / m
+      sxx <- cxx[t + 1L] - cxx[s + 1L] - sx^2 / m
+      pmax(0, sxx - ifelse(m > 1, sux^2 / suu, 0))
+    }, prune = TRUE))
   }
   if (!is.function(cost_fun)) stop("`cost_fun` must be a function.", call. = FALSE)
   list(

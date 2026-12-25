@@ -9,7 +9,7 @@ detect_cp_coupled(
   hierarchy,
   eta = 1,
   eta_parent = eta,
-  cost = c("mean", "gaussian"),
+  cost = c("mean", "gaussian", "trend"),
   min_seg_len = NULL,
   align_cap = 5,
   betas = NULL,
@@ -27,7 +27,8 @@ changepoint nearby.}
 \item{eta_parent}{Non-negative weight for parent changepoints that no child
 explains.}
 
-\item{cost}{\code{"mean"} or \code{"gaussian"} (mean and variance).}
+\item{cost}{\code{"mean"}, \code{"gaussian"} (mean and variance) or \code{"trend"} (level and
+slope); see \code{\link[=segment_cost_mean]{segment_cost_mean()}}.}
 
 \item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 

@@ -21,11 +21,12 @@ detect_cp_window(
 starts, which forced false changepoints about every \code{w} observations.}
 
 \item{beta}{Non-negative penalty per changepoint. Default \code{\link[=cp_penalty]{cp_penalty()}},
-using the Gaussian version for \link{segment_cost_gaussian}. Required for a
+using the version for the chosen cost. Required for a
 user-supplied cost.}
 
-\item{cost_fun}{\link{segment_cost_mean}, \link{segment_cost_gaussian}, or a function
-\code{f(x, a, b)} returning the cost of \code{x[a:b]}.}
+\item{cost_fun}{\link{segment_cost_mean}, \link{segment_cost_gaussian},
+\link{segment_cost_trend}, or a function \code{f(x, a, b)} returning the cost of
+\code{x[a:b]}.}
 
 \item{max_cp}{Maximum number of changepoints. If the unconstrained solution
 has more, the best solution with at most \code{max_cp} is found exactly.}
@@ -34,7 +35,8 @@ has more, the best solution with at most \code{max_cp} is found exactly.}
 additional non-negative penalty (\code{Inf} forbids that location).}
 
 \item{min_seg_len}{Minimum segment length. Default 1, or 5 for
-\link{segment_cost_gaussian}, for which it must be at least 2.}
+\link{segment_cost_gaussian} and \link{segment_cost_trend}. It must be at least 2 for
+the Gaussian cost.}
 }
 \value{
 Integer vector of changepoints in increasing order. Each is the last

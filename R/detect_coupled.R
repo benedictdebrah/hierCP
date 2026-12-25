@@ -42,7 +42,7 @@
 #' detect_cp_coupled(sim$Y, hier)
 #' @export
 detect_cp_coupled <- function(Y, hierarchy, eta = 1, eta_parent = eta,
-                              cost = c("mean", "gaussian"), min_seg_len = NULL,
+                              cost = c("mean", "gaussian", "trend"), min_seg_len = NULL,
                               align_cap = 5, betas = NULL, max_iter = 50) {
   cost <- match.arg(cost)
   Y <- check_Y(Y, hierarchy$nt)
@@ -69,8 +69,8 @@ detect_cp_coupled <- function(Y, hierarchy, eta = 1, eta_parent = eta,
 coupled_model <- function(Y, hierarchy, eta, eta_parent, cost, min_seg_len,
                           align_cap, betas) {
   p <- ncol(Y)
-  if (is.null(min_seg_len)) min_seg_len <- if (cost == "gaussian") 5L else 1L
-  scale <- if (cost == "mean") apply(Y, 2, noise_variance) else rep(1, p)
+  if (is.null(min_seg_len)) min_seg_len <- default_min_seg_len(cost)
+  scale <- if (cost != "gaussian") apply(Y, 2, noise_variance) else rep(1, p)
   map <- get_parent_child_map(hierarchy)
   list(
     n = nrow(Y), p = p, eta = eta, eta_parent = eta_parent, cap = align_cap,

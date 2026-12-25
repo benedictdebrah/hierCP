@@ -8,7 +8,8 @@
 #'   computes it from a series. Default [cp_penalty()]. For autocorrelated data
 #'   use `function(x) cp_penalty(x, autocorrelation = TRUE)`.
 #' @param w Deprecated and ignored.
-#' @param cost `"mean"` or `"gaussian"` (mean and variance).
+#' @param cost `"mean"`, `"gaussian"` (mean and variance) or `"trend"` (level and
+#'   slope); see [segment_cost_mean()].
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
 #' @return List with one integer vector of changepoints per series.
 #' @examples
@@ -17,7 +18,7 @@
 #' detect_cp_independent(Y)
 #' @export
 detect_cp_independent <- function(Y, levels = NULL, betas = NULL, w = NULL,
-                                  cost = c("mean", "gaussian"),
+                                  cost = c("mean", "gaussian", "trend"),
                                   min_seg_len = NULL) {
   cost <- match.arg(cost)
   warn_window(w)

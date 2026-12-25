@@ -4,6 +4,7 @@
 \alias{segment_cost}
 \alias{segment_cost_mean}
 \alias{segment_cost_gaussian}
+\alias{segment_cost_trend}
 \alias{segment_cost_mean_fast}
 \alias{segment_cost_gaussian_fast}
 \title{Segment costs}
@@ -11,6 +12,8 @@
 segment_cost_mean(x, a, b)
 
 segment_cost_gaussian(x, a, b)
+
+segment_cost_trend(x, a, b)
 
 segment_cost_mean_fast(cum_x, cum_x2, a, b)
 
@@ -30,7 +33,9 @@ A single number.
 Cost of fitting one segment \code{x[a:b]}. \code{segment_cost_mean()} is the residual
 sum of squares about the segment mean. \code{segment_cost_gaussian()} is
 \code{n * log(v)}, where \code{v} is the maximum likelihood variance (divisor \code{n}), for
-changes in mean and variance. The \verb{_fast} versions take cumulative sums of
+changes in mean and variance. \code{segment_cost_trend()} is the residual sum of
+squares about a straight line fitted to the segment, for changes in level and
+slope; lines of neighbouring segments need not meet. The \verb{_fast} versions take cumulative sums of
 \code{x} and \code{x^2}; centre \code{x} first, because precision is lost when its mean is
 large relative to its spread.
 }

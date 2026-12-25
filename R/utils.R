@@ -40,8 +40,19 @@ warn_window <- function(w) {
 }
 
 cost_function <- function(cost) {
-  if (cost == "mean") segment_cost_mean else segment_cost_gaussian
+  switch(cost, mean = segment_cost_mean, gaussian = segment_cost_gaussian,
+         trend = segment_cost_trend)
 }
+
+# Name of a built-in cost function, or NULL.
+cost_name <- function(cost_fun) {
+  for (cost in c("mean", "gaussian", "trend")) {
+    if (identical(cost_fun, cost_function(cost))) return(cost)
+  }
+  NULL
+}
+
+default_min_seg_len <- function(cost) if (identical(cost, "mean")) 1L else 5L
 
 check_non_negative <- function(x, arg) {
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0) {

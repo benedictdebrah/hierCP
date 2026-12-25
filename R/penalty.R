@@ -3,20 +3,20 @@
 #' `noise_variance()` estimates the variance of independent noise from first
 #' differences, using the median absolute deviation, so that a few mean shifts
 #' have little influence. `cp_penalty()` returns `multiplier * v * log(n)`, where
-#' `v` is this variance for `cost = "mean"` and 1 for `cost = "gaussian"`, whose
-#' cost does not depend on units.
+#' `v` is this variance, or 1 for `cost = "gaussian"`, whose cost does not depend
+#' on units.
 #'
-#' The default multipliers (2.5 and 3) were chosen by simulation with
+#' The default multipliers (2.5, 3 and 3) were chosen by simulation with
 #' independent Gaussian noise. The proportion of series without changes that
-#' gave a false changepoint (1000 replicates; Gaussian cost with segments of at
-#' least 5) was:
+#' gave a false changepoint (1000 replicates; Gaussian and trend costs with
+#' segments of at least 5) was:
 #'
-#' | n | mean cost | Gaussian cost |
-#' |---|---|---|
-#' | 50 | 0.10 | 0.09 |
-#' | 100 | 0.06 | 0.04 |
-#' | 200 | 0.03 | 0.03 |
-#' | 500 | 0.01 | 0.01 |
+#' | n | mean cost | Gaussian cost | trend cost |
+#' |---|---|---|---|
+#' | 50 | 0.10 | 0.09 | 0.11 |
+#' | 100 | 0.06 | 0.04 | 0.06 |
+#' | 200 | 0.03 | 0.03 | 0.04 |
+#' | 500 | 0.01 | 0.01 | 0.01 |
 #'
 #' **Positive autocorrelation invalidates these rates.** With first-order
 #' autocorrelation 0.3 the mean cost gave false changepoints in about half of
@@ -32,12 +32,13 @@
 #'
 #' The price is lower power. A jump of 1.5 marginal standard deviations was found
 #' in 95% of series of length 200 with `phi = 0.3`, 65% with 0.6 and 34% with
-#' 0.8, and less often in shorter series. Trend and seasonality are not handled.
+#' 0.8, and less often in shorter series. For seasonal data
+#' see [deseasonalise()], and for trends use `cost = "trend"`.
 #'
 #' @param x Numeric vector.
-#' @param cost `"mean"` or `"gaussian"`.
+#' @param cost `"mean"`, `"gaussian"` or `"trend"`; see [segment_cost_mean()].
 #' @param multiplier Positive number; default 2.5 for the mean cost and 3 for the
-#'   Gaussian cost.
+#'   others.
 #' @param autocorrelation Allow for first-order autocorrelation?
 #' @return A single number.
 #' @examples
@@ -46,11 +47,11 @@
 #' noise_variance(x)
 #' cp_penalty(x)
 #' @export
-cp_penalty <- function(x, cost = c("mean", "gaussian"), multiplier = NULL,
+cp_penalty <- function(x, cost = c("mean", "gaussian", "trend"), multiplier = NULL,
                        autocorrelation = FALSE) {
   cost <- match.arg(cost)
   x <- check_series(x)
-  if (is.null(multiplier)) multiplier <- if (cost == "mean") 2.5 else 3
+  if (is.null(multiplier)) multiplier <- switch(cost, mean = 2.5, gaussian = 3, trend = 3)
   if (!is.numeric(multiplier) || length(multiplier) != 1L ||
       !is.finite(multiplier) || multiplier <= 0) {
     stop("`multiplier` must be a single positive number.", call. = FALSE)
@@ -73,7 +74,8 @@ noise_ar1 <- function(x) {
 # Half the mean squared difference at a lag, without the largest differences,
 # which are probably mean shifts.
 trimmed_variogram <- function(x, lag) {
-  d <- abs(diff(x, lag = lag))
+  d <- diff(x, lag = lag)
+  d <- abs(d - stats::median(d)) # the median is the contribution of a trend
   m <- stats::mad(d, center = 0)
   if (m > 0) d <- d[d <= 5 * m]
   mean(d^2) / 2

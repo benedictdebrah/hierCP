@@ -8,7 +8,7 @@
 \usage{
 cp_penalty(
   x,
-  cost = c("mean", "gaussian"),
+  cost = c("mean", "gaussian", "trend"),
   multiplier = NULL,
   autocorrelation = FALSE
 )
@@ -20,10 +20,10 @@ noise_variance(x)
 \arguments{
 \item{x}{Numeric vector.}
 
-\item{cost}{\code{"mean"} or \code{"gaussian"}.}
+\item{cost}{\code{"mean"}, \code{"gaussian"} or \code{"trend"}; see \code{\link[=segment_cost_mean]{segment_cost_mean()}}.}
 
 \item{multiplier}{Positive number; default 2.5 for the mean cost and 3 for the
-Gaussian cost.}
+others.}
 
 \item{autocorrelation}{Allow for first-order autocorrelation?}
 }
@@ -34,19 +34,19 @@ A single number.
 \code{noise_variance()} estimates the variance of independent noise from first
 differences, using the median absolute deviation, so that a few mean shifts
 have little influence. \code{cp_penalty()} returns \code{multiplier * v * log(n)}, where
-\code{v} is this variance for \code{cost = "mean"} and 1 for \code{cost = "gaussian"}, whose
-cost does not depend on units.
+\code{v} is this variance, or 1 for \code{cost = "gaussian"}, whose cost does not depend
+on units.
 }
 \details{
-The default multipliers (2.5 and 3) were chosen by simulation with
+The default multipliers (2.5, 3 and 3) were chosen by simulation with
 independent Gaussian noise. The proportion of series without changes that
-gave a false changepoint (1000 replicates; Gaussian cost with segments of at
-least 5) was:\tabular{lll}{
-   n \tab mean cost \tab Gaussian cost \cr
-   50 \tab 0.10 \tab 0.09 \cr
-   100 \tab 0.06 \tab 0.04 \cr
-   200 \tab 0.03 \tab 0.03 \cr
-   500 \tab 0.01 \tab 0.01 \cr
+gave a false changepoint (1000 replicates; Gaussian and trend costs with
+segments of at least 5) was:\tabular{llll}{
+   n \tab mean cost \tab Gaussian cost \tab trend cost \cr
+   50 \tab 0.10 \tab 0.09 \tab 0.11 \cr
+   100 \tab 0.06 \tab 0.04 \tab 0.06 \cr
+   200 \tab 0.03 \tab 0.03 \tab 0.04 \cr
+   500 \tab 0.01 \tab 0.01 \tab 0.01 \cr
 }
 
 
@@ -64,7 +64,8 @@ false-positive rates were then 0.07 (\code{n = 50}), 0.03 (200) and 0.02 (500) f
 
 The price is lower power. A jump of 1.5 marginal standard deviations was found
 in 95\% of series of length 200 with \code{phi = 0.3}, 65\% with 0.6 and 34\% with
-0.8, and less often in shorter series. Trend and seasonality are not handled.
+0.8, and less often in shorter series. For seasonal data
+see \code{\link[=deseasonalise]{deseasonalise()}}, and for trends use \code{cost = "trend"}.
 }
 \examples{
 set.seed(1)

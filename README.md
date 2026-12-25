@@ -8,8 +8,9 @@ Changepoint detection and coherent forecasting for hierarchical time series in R
 
 ## What it does
 
-1. Detects changes in mean, or in mean and variance, by exact penalised optimal
-   partitioning with PELT pruning.
+1. Detects changes in mean, in mean and variance, or in level and slope, by exact
+   penalised optimal partitioning with PELT pruning. Fixed additive seasonality
+   can be removed first.
 2. Forecasts each series from the observations after its last changepoint, using
    ARIMA (default), the segment mean, XGBoost or GM(1,1).
 3. Makes forecasts coherent by bottom-up summation, OLS, WLS or MinT (shrinkage)
@@ -38,6 +39,18 @@ fit$ytilde
 rolling_origin(sim$Y, hier, h = 6, initial = 90, reconciliation = "mint")$accuracy
 ```
 
+For real data, allow for seasonality, trend and autocorrelation:
+
+```r
+fit_forecast(Y, hier, h = 6, period = 12, cost = "trend",
+             betas = function(x) cp_penalty(x, "trend", autocorrelation = TRUE))
+```
+
+`vignette("seatbelts")` applies this to British road casualties. The detector
+places a change at the month the front seat belt law took effect, for drivers and
+front passengers but not for rear passengers. Using changepoints made little
+difference to forecast accuracy there.
+
 ## Main functions
 
 | Function | Purpose |
@@ -47,6 +60,7 @@ rolling_origin(sim$Y, hier, h = 6, initial = 90, reconciliation = "mint")$accura
 | `rolling_origin()` | Out-of-sample evaluation |
 | `detect_cp_window()`, `detect_cp_independent()` | Changepoints in one series, or in every series separately |
 | `detect_cp_topdown()`, `detect_cp_bottomup()`, `detect_cp_coupled()` | Changepoints shared across the hierarchy |
+| `deseasonalise()` | Remove additive seasonality |
 | `cp_penalty()`, `noise_variance()`, `noise_ar1()` | Penalties, with allowance for autocorrelation |
 | `base_forecast_last_segment()` | Forecast one segment |
 | `gm11_fit()`, `gm11_forecast()`, `arima_lastseg_forecast()`, `xgboost_forecast()` | Base models |
@@ -72,13 +86,11 @@ one simulated design:
 
 ## Known limitations
 
-- The detectors assume independent noise around a constant level within
-  segments. **Autocorrelation, trend and seasonality cause false changepoints.**
-  With autocorrelation 0.3, about half of simulated series without changes gave
-  one. For such data use
-  `betas = function(x) cp_penalty(x, autocorrelation = TRUE)`, which reduces this
-  to about 3% at length 200 but finds fewer real changes. Trend and seasonality
-  must be removed first.
+- The default detector assumes independent noise around a constant level.
+  **Autocorrelation, trend and seasonality cause false changepoints** unless
+  allowed for as above. That also reduces power, more so with strong
+  autocorrelation.
+- Seasonal effects must be additive and constant. Use at least about 10 cycles.
 - Even with independent noise, about 10% of series of length 50 without changes
   give a false changepoint, falling to 3% at length 200.
 - Prediction intervals are not implemented.

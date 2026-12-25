@@ -3,7 +3,9 @@
 #' Cost of fitting one segment `x[a:b]`. `segment_cost_mean()` is the residual
 #' sum of squares about the segment mean. `segment_cost_gaussian()` is
 #' `n * log(v)`, where `v` is the maximum likelihood variance (divisor `n`), for
-#' changes in mean and variance. The `_fast` versions take cumulative sums of
+#' changes in mean and variance. `segment_cost_trend()` is the residual sum of
+#' squares about a straight line fitted to the segment, for changes in level and
+#' slope; lines of neighbouring segments need not meet. The `_fast` versions take cumulative sums of
 #' `x` and `x^2`; centre `x` first, because precision is lost when its mean is
 #' large relative to its spread.
 #'
@@ -30,6 +32,15 @@ segment_cost_mean <- function(x, a, b) {
 segment_cost_gaussian <- function(x, a, b) {
   n <- b - a + 1
   n * log(segment_cost_mean(x, a, b) / n + 1e-12)
+}
+
+#' @rdname segment_cost
+#' @export
+segment_cost_trend <- function(x, a, b) {
+  t <- (a:b) - (a + b) / 2
+  seg <- x[a:b] - mean(x[a:b])
+  if (a == b) return(0)
+  sum((seg - t * sum(t * seg) / sum(t^2))^2)
 }
 
 #' @rdname segment_cost

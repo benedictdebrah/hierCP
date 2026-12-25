@@ -1,11 +1,11 @@
 # Project state
 
-Updated 25 December 2026, at the end of Phase 3. Next actions: [NEXT_STEPS.md](NEXT_STEPS.md).
+Updated 25 December 2026, at the end of Phase 4. Next actions: [NEXT_STEPS.md](NEXT_STEPS.md).
 
 ## 0. Read this first
 
-- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `cfc5c9e` (Phase 2). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
-- Phases 0 to 3 are complete. **Phase 4 is not approved.**
+- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `d189879` (Phase 3). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
+- Phases 0 to 4 are complete. **Phase 5 is not approved.**
 
 ## 1. Objective and requirements
 
@@ -35,6 +35,7 @@ Flow: `new_hierarchy()` → detection → `last_segment()` → base forecast →
 | `detect_independent.R` | `detect_cp_independent()`, `series_penalties()` | Changed |
 | `detect_topdown.R` | `detect_cp_topdown()`, shared engine `detect_sequential()`, `alignment_penalty()` | Rewritten |
 | `detect_coupled.R` | `detect_cp_coupled()`: one objective, exact block updates, three starts | New in Phase 3 |
+| `seasonal.R` | `deseasonalise()`: robust start, then joint least squares with detected segments; bottom effects are summed upward | New in Phase 4 |
 | `detect_bottomup.R` | `detect_cp_bottomup()` | Rewritten |
 | `hierarchy.R` | `new_hierarchy()` (now validates), `H_from_S()`, `get_parent_child_map()` (now supports unbalanced trees) | Rewritten |
 | `reconcile.R` | `reconcile()`, `reconcile_ols()`, `reconcile_forecasts()` (bu, ols, wls_struct, wls_var, mint_shrink), `coherence_ok()` (relative tolerance) | New |
@@ -64,6 +65,8 @@ Flow: `new_hierarchy()` → detection → `last_segment()` → base forecast →
 | `tests/testthat.R`, `tests/testthat/` | `helper-reference.R` (exhaustive search), and one file per topic |
 | `data-raw/penalty_calibration.R`, `.csv` | False-positive simulation for the default penalties, and its results |
 | `data-raw/autocorrelation_penalty.R`, `simulation_detection.R`, `simulation_forecast.R` and their `.csv` files | Phase 3 studies |
+| `data-raw/seasonal_adjustment.R`, `seatbelts_evaluation.R` and `.csv` | Phase 4 studies |
+| `vignettes/seatbelts.Rmd`, `_pkgdown.yml` | Case study; site configuration (not deployed; needs a `url`) |
 | `SIMULATION_RESULTS.md` | Phase 3 findings and the research-gate decision |
 | `data-raw/hts_reference.R` | Reference values for the reconciliation tests |
 | `example_usage.R`, `test_functions.R` | Original scripts, updated; jump sizes are illustrative |
@@ -105,7 +108,7 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 
 ### Verified
 
-- `R CMD check --no-manual` (R 4.6.2, Linux): status OK. Coverage 98.9%; 1070 test expectations.
+- `R CMD check --no-manual` (R 4.6.2, Linux): status OK. Coverage 99.1%; 1198 test expectations.
 - Detection, including both hierarchical strategies with every inheritance option: equals exhaustive search on short series. Single-series detection also equals the `changepoint` package.
 - Reconciliation: equals the textbook formulas, and `hts` for WLS and MinT.
 - `structured_fit()`: coefficients have zero gradient of the documented (convex) objective, with equal and unequal segments; `lambda = 0` equals `lm()`; no effect with common regressors.
@@ -118,6 +121,10 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 
 Read `SIMULATION_RESULTS.md`. In short: independent detection stays the default; top-down detection helps for changes shared by series; strict inheritance is unsafe; the proposal's model rule did not beat ARIMA; structured regularization did not help once changes were detected.
 
+### Phase 4 outcome
+
+Seat belt data: a change at month 169 (law from month 170) in both front-seat series for penalty multipliers 2 to 6, none in rear passengers. Forecast accuracy was nearly the same with and without changepoints (average MASE 0.78 to 0.80 against 0.80 to 0.81; 12 origins); seasonal ARIMA 0.91.
+
 ### Not verified
 
 - CRAN incoming checks, the PDF manual, and CI on the latest commits (see CI on GitHub).
@@ -127,7 +134,7 @@ Read `SIMULATION_RESULTS.md`. In short: independent detection stays the default;
 
 1. **Autocorrelation.** With the default penalty, about half of unchanged series give false changepoints at AR(1) coefficient 0.3 and nearly all at 0.6. `cp_penalty(autocorrelation = TRUE)` reduces this to 3% and 5% at n = 200, but finds fewer real changes when correlation is strong. It is not the default.
 2. **False-positive rates under independent Gaussian noise**, defaults, 1000 replicates: mean cost 0.104, 0.055, 0.027, 0.007 and Gaussian cost 0.094, 0.035, 0.028, 0.007 at n = 50, 100, 200, 500. Other settings are in `data-raw/penalty_calibration.csv`.
-3. The detector models a constant mean (and variance). Trend and seasonality produce false changepoints.
+3. By default the detector assumes a constant mean. Use `cost = "trend"` and `period`. With only 4 years of monthly data, adjustment leaves 25% false positives on unchanged series.
 4. The tuned multipliers in the detection study (top-down 2.1, coupled 1.75) hold for one hierarchy and length. Hierarchical strategies are too strict at the default multiplier.
 5. Estimating the MinT covariance from all segments, each centred, did slightly better than from the last segment. Not offered as an option yet.
 6. `structured_fit()` supports autoregressions only, with one validated weight for all upper series.
@@ -160,6 +167,8 @@ One check of the alignment term first showed 251 violations. The error was in th
 | Joint fitting with structured regularization, unrestricted | A coefficient above 1 gave errors 2000 times too large; explosive fits are now never chosen |
 | MinT when the last segment has one observation | Stopped with an error; residuals now come from all segments |
 | `hts` in Suggests | No longer compiles on current Linux, which broke CI; stored values are used |
+| Classical decomposition for seasonality | A large change distorts the effects and creates false changepoints (all series at 4 years with a jump of 20) |
+| Closures made in a loop without `force()` | Eight methods silently gave identical results |
 | Long simulations without a small trial first | Two late failures; run `simulation_forecast.R 2 1` first |
 
 ## 8. Environment and commands

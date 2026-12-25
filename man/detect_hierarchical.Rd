@@ -12,7 +12,7 @@ detect_cp_bottomup(
   eta = 1,
   w = NULL,
   soft_aggregate_window = 5,
-  cost = c("mean", "gaussian"),
+  cost = c("mean", "gaussian", "trend"),
   min_seg_len = NULL,
   inheritance = c("none", "soft", "strict"),
   align_cap = 5,
@@ -25,7 +25,7 @@ detect_cp_topdown(
   eta = 1,
   w = NULL,
   soft_inherit_window = 5,
-  cost = c("mean", "gaussian"),
+  cost = c("mean", "gaussian", "trend"),
   min_seg_len = NULL,
   inheritance = c("none", "soft", "strict"),
   align_cap = 5,
@@ -41,7 +41,8 @@ detect_cp_topdown(
 
 \item{w}{Deprecated and ignored.}
 
-\item{cost}{\code{"mean"} or \code{"gaussian"} (mean and variance).}
+\item{cost}{\code{"mean"}, \code{"gaussian"} (mean and variance) or \code{"trend"} (level and
+slope); see \code{\link[=segment_cost_mean]{segment_cost_mean()}}.}
 
 \item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 
@@ -67,8 +68,7 @@ relatives are segmented without a guide.
 \details{
 A changepoint at \code{t} costs \code{beta + eta * v * min(align_cap, d(t))}, where
 \code{d(t)} is the distance to the nearest guide changepoint (infinite if there is
-none) and \code{v} is \code{\link[=noise_variance]{noise_variance()}} for the mean cost and 1 for the Gaussian
-cost. Aligned changepoints incur no extra cost, and the extra cost never
+none) and \code{v} is \code{\link[=noise_variance]{noise_variance()}}, or 1 for the Gaussian cost. Aligned changepoints incur no extra cost, and the extra cost never
 exceeds \code{eta * v * align_cap}, so strong unaligned changes are still found.
 This matters because opposite changes in two children can cancel in their
 parent.

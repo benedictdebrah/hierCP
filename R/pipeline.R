@@ -9,12 +9,12 @@
 #' @param hierarchy Object from [new_hierarchy()].
 #' @param h Forecast horizon.
 #' @param strategy Detection strategy: `"independent"`; `"topdown"` or
-#'   `"bottomup"`, see [detect_cp_topdown()]; or `"coupled"`, see
-#'   [detect_cp_coupled()].
+#'   `"bottomup"`, see [detect_cp_topdown()]; `"coupled"`, see
+#'   [detect_cp_coupled()]; or `"none"`, no changepoints, for comparison.
 #' @param eta,inheritance,soft_inherit_window,align_cap Options of the
 #'   hierarchical strategies; see [detect_cp_topdown()].
 #' @param w Deprecated and ignored.
-#' @param cost `"mean"` or `"gaussian"`.
+#' @param cost `"mean"`, `"gaussian"` or `"trend"`; see [segment_cost_mean()].
 #' @param n_star,base_model Forecasting model; see `n_star` and `model` in
 #'   [base_forecast_last_segment()]. Not used by `"structured"`.
 #' @param reconciliation `"sum"` (bottom-up); `"ols"`, `"wls_struct"`,
@@ -27,6 +27,9 @@
 #'   [detect_cp_independent()].
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
 #' @param lambda,order Options of [structured_fit()].
+#' @param period Observations per seasonal cycle, or `NULL` for none. An additive
+#'   seasonal pattern is removed first, with [deseasonalise()], and added to the
+#'   forecasts.
 #' @return List with
 #'   \item{taus}{changepoints of each series;}
 #'   \item{base}{h x (number of series) matrix of base forecasts, `NA` for upper
@@ -44,15 +47,15 @@
 #' @export
 fit_forecast <- function(Y, hierarchy, h = 6,
                          strategy = c("independent", "topdown", "bottomup",
-                                      "coupled"),
+                                      "coupled", "none"),
                          eta = 1, w = NULL, soft_inherit_window = 5,
-                         cost = c("mean", "gaussian"), n_star = 0,
+                         cost = c("mean", "gaussian", "trend"), n_star = 0,
                          reconciliation = c("sum", "ols", "wls_struct", "wls_var",
                                             "mint", "structured", "none"),
                          base_model = c("arima", "mean", "xgboost"),
                          betas = NULL, min_seg_len = NULL,
                          inheritance = c("none", "soft", "strict"),
-                         align_cap = 5, lambda = NULL, order = 1) {
+                         align_cap = 5, lambda = NULL, order = 1, period = NULL) {
   strategy <- match.arg(strategy)
   cost <- match.arg(cost)
   reconciliation <- match.arg(reconciliation)
@@ -66,7 +69,19 @@ fit_forecast <- function(Y, hierarchy, h = 6,
     warning("Upper series in `Y` are not the sums of the bottom series.", call. = FALSE)
   }
 
+  if (!is.null(period)) {
+    # Detect, forecast and reconcile the adjusted data, then restore the effects.
+    s <- deseasonalise(Y, period, hierarchy, cost, betas, min_seg_len)
+    args <- mget(setdiff(names(formals()), c("Y", "period", "w")))
+    fit <- do.call(fit_forecast, c(list(Y = s$adjusted), args))
+    future <- s$effects[(nrow(Y) + seq_len(h) - 1) %% period + 1, , drop = FALSE]
+    fit$base <- fit$base + future
+    fit$ytilde <- fit$ytilde + future
+    return(fit)
+  }
+
   detect <- function(Y) {
+    if (strategy == "none") return(rep(list(integer(0)), ncol(Y)))
     if (strategy == "independent") {
       return(detect_cp_independent(Y, betas = betas, cost = cost, min_seg_len = min_seg_len))
     }
