@@ -49,11 +49,17 @@ results were not valid (see `AUDIT.md` in the repository).
 
 * `reconcile_forecasts()`: bottom-up, OLS, WLS and MinT with shrinkage.
 * `rolling_origin()`, `cp_accuracy()`, `cp_penalty()`, `noise_variance()`.
+* `detect_cp_coupled()` and `strategy = "coupled"`: all series segmented under one
+  objective.
+* `cp_penalty(autocorrelation = TRUE)` and `noise_ar1()` for autocorrelated noise.
+  `betas` may be a function of the series, so that penalties are recomputed in
+  every training period.
 * Arguments `min_seg_len`, `betas`, `base_model`, `inheritance` and `align_cap`.
 * `sim_hier_data()` accepts jump sizes, any hierarchy, and correlated noise.
 
 ## Known limitations
 
-* Autocorrelated noise, trend and seasonality cause false changepoints.
-* The benefit of the hierarchical strategies and of structured regularization
-  has not been evaluated.
+* Trend and seasonality cause false changepoints, as does autocorrelation with
+  the default penalty.
+* In simulations the hierarchical strategies improved on independent detection
+  only when changes were shared (see `SIMULATION_RESULTS.md` in the repository).

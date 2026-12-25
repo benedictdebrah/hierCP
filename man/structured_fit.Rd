@@ -26,8 +26,8 @@ structured_fit(
 \item{lambda}{Non-negative weight: one value, one per upper series, or \code{NULL}
 to choose it.}
 
-\item{order}{Autoregressive order. It is reduced for short or constant
-segments.}
+\item{order}{Autoregressive order. It is reduced for segments that are short,
+constant, or whose own least squares fit is explosive.}
 
 \item{taus}{List of changepoints, at least for the bottom series. Default
 \code{detect(Y)}.}
@@ -67,7 +67,8 @@ see \code{citation("hierCP")}.
 If \code{lambda} is \code{NULL}, one value for all upper series is chosen from \code{grid}
 by rolling-origin validation on \code{Y}. Changepoints are detected again in every
 training period, so no later data are used. The criterion is the squared
-error of all series, each divided by its noise variance.
+error of all series, each divided by its noise variance. Values that give an
+explosive autoregression are not chosen.
 }
 \examples{
 sim <- sim_hier_data(Tn = 100, phi = 0.5, seed = 1)

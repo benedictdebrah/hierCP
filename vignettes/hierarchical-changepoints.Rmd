@@ -50,8 +50,19 @@ plot_series_cps(Y[, "A"], detect_cp_window(Y[, "A"]), title = "Series A")
 
 This assumes **independent noise around a constant level**. Autocorrelation,
 trend and seasonality cause false changepoints: with first-order autocorrelation
-0.3, about half of simulated series without changes gave at least one. Use larger
-`betas` for such data. See `?cp_penalty` for error rates.
+0.3, about half of simulated series without changes gave at least one. For such
+data let the penalty allow for it:
+
+```{r autocorrelation}
+set.seed(2)
+x <- as.numeric(arima.sim(list(ar = 0.6), 200)) # no changes
+length(detect_cp_window(x))
+length(detect_cp_window(x, beta = cp_penalty(x, autocorrelation = TRUE)))
+```
+
+For several series, use
+`betas = function(x) cp_penalty(x, autocorrelation = TRUE)`. The price is that
+fewer real changes are found; see `?cp_penalty`.
 
 The top-down and bottom-up strategies favour changepoints near those already
 found in parents or children. With `inheritance = "strict"` only the same
@@ -70,6 +81,11 @@ hier2 <- new_hierarchy(sim$S, sim$levels, colnames(sim$Y))
 detect_cp_topdown(sim$Y, hier2)$B1
 detect_cp_topdown(sim$Y, hier2, inheritance = "strict")$B1
 ```
+
+`detect_cp_coupled()` segments all series under one objective instead of level by
+level. In simulations, sharing information helped to find weak changes common to
+all series, but cost some power for changes in a single series. Independent
+detection is the default.
 
 ## Forecasting
 

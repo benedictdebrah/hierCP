@@ -80,8 +80,14 @@ changepoints, none are then allowed. Given the guide, each series is
 segmented optimally, but errors in the guide are passed on and are not
 revised.
 
-Whether these strategies improve on \code{\link[=detect_cp_independent]{detect_cp_independent()}} has not been
-established.
+In simulations with equal false-positive rates, top-down detection found more
+weak changes shared by all series than \code{\link[=detect_cp_independent]{detect_cp_independent()}}, and fewer
+changes in single series. Bottom-up detection differed little from independent
+detection. \code{"strict"} inheritance missed all changes that cancel in the total.
+The alignment penalty makes these strategies stricter than independent
+detection at the same \code{betas}; in that study the default multiplier of 2.5
+would have had to be about 2.1 (top-down) or 2.4 (bottom-up) for equal
+false-positive rates. See \code{SIMULATION_RESULTS.md} in the package repository.
 }
 \examples{
 sim <- sim_hier_data(Tn = 80, seed = 1)

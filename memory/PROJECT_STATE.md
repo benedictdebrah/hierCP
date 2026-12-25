@@ -1,11 +1,11 @@
 # Project state
 
-Updated 25 December 2026, at the end of Phase 2. Next actions: [NEXT_STEPS.md](NEXT_STEPS.md).
+Updated 25 December 2026, at the end of Phase 3. Next actions: [NEXT_STEPS.md](NEXT_STEPS.md).
 
 ## 0. Read this first
 
-- Branch `claude/amazing-allen-7ci0aq`. The user approved one push, made at commit `202393c`. **Later commits are local until the user approves another push.** `main` holds only the original code; there is no pull request.
-- Phases 0, 1 and 2 are complete. **Phase 3 is not approved.**
+- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `cfc5c9e` (Phase 2). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
+- Phases 0 to 3 are complete. **Phase 4 is not approved.**
 
 ## 1. Objective and requirements
 
@@ -31,9 +31,10 @@ Flow: `new_hierarchy()` → detection → `last_segment()` → base forecast →
 |---|---|---|
 | `window_partition.R` | `detect_cp_window()`: exact PELT (`pelt`), exact solution with at most `max_cp` changes (`segment_neighbourhood`), position penalties, minimum segment length | Default penalty and Gaussian minimum length changed |
 | `costs.R` | Segment costs, `misalignment_R()` | Unchanged since Phase 1 |
-| `penalty.R` | `noise_variance()`, `cp_penalty()` | New |
+| `penalty.R` | `noise_variance()`, `noise_ar1()`, `cp_penalty()` (option `autocorrelation`) | New |
 | `detect_independent.R` | `detect_cp_independent()`, `series_penalties()` | Changed |
 | `detect_topdown.R` | `detect_cp_topdown()`, shared engine `detect_sequential()`, `alignment_penalty()` | Rewritten |
+| `detect_coupled.R` | `detect_cp_coupled()`: one objective, exact block updates, three starts | New in Phase 3 |
 | `detect_bottomup.R` | `detect_cp_bottomup()` | Rewritten |
 | `hierarchy.R` | `new_hierarchy()` (now validates), `H_from_S()`, `get_parent_child_map()` (now supports unbalanced trees) | Rewritten |
 | `reconcile.R` | `reconcile()`, `reconcile_ols()`, `reconcile_forecasts()` (bu, ols, wls_struct, wls_var, mint_shrink), `coherence_ok()` (relative tolerance) | New |
@@ -62,6 +63,9 @@ Flow: `new_hierarchy()` → detection → `last_segment()` → base forecast →
 | `.Rbuildignore` | Excludes development files |
 | `tests/testthat.R`, `tests/testthat/` | `helper-reference.R` (exhaustive search), and one file per topic |
 | `data-raw/penalty_calibration.R`, `.csv` | False-positive simulation for the default penalties, and its results |
+| `data-raw/autocorrelation_penalty.R`, `simulation_detection.R`, `simulation_forecast.R` and their `.csv` files | Phase 3 studies |
+| `SIMULATION_RESULTS.md` | Phase 3 findings and the research-gate decision |
+| `data-raw/hts_reference.R` | Reference values for the reconciliation tests |
 | `example_usage.R`, `test_functions.R` | Original scripts, updated; jump sizes are illustrative |
 | `CLAUDE.md`, `memory/` | Instructions and this handoff |
 
@@ -108,26 +112,31 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 - `validate_lambda()` and `rolling_origin()`: equal manual loops and use no future data.
 - Seven deliberate errors put into copies of the code were all caught by the tests; the unmodified control passed.
 
+- `detect_cp_coupled()`: no single series can be improved (exhaustive search), and it reached the joint minimum in most tiny two-series problems.
+
+### Phase 3 outcome
+
+Read `SIMULATION_RESULTS.md`. In short: independent detection stays the default; top-down detection helps for changes shared by series; strict inheritance is unsafe; the proposal's model rule did not beat ARIMA.
+
 ### Not verified
 
-- Whether any hierarchical or regularized method improves accuracy (Phase 3).
-- Windows and Linux CI ran on `202393c`, before the 6 outdated tests were fixed: only those tests failed. macOS and R-devel results were not seen. Nothing since has been run on CI.
-- CRAN incoming checks, and the PDF manual.
+- CRAN incoming checks, the PDF manual, and CI on the latest commits (see CI on GitHub).
+- Everything listed under "Not studied" in `SIMULATION_RESULTS.md`, including real data.
 
 ## 6. Known problems and challenges
 
-1. **Autocorrelation.** The default mean-cost detector gives false changepoints in about half of unchanged series at AR(1) coefficient 0.3, and in 92 to 100% at 0.6. Real data, including the intended electricity data, will be affected. Planned for Phase 3.
+1. **Autocorrelation.** With the default penalty, about half of unchanged series give false changepoints at AR(1) coefficient 0.3 and nearly all at 0.6. `cp_penalty(autocorrelation = TRUE)` reduces this to 3% and 5% at n = 200, but finds fewer real changes when correlation is strong. It is not the default.
 2. **False-positive rates under independent Gaussian noise**, defaults, 1000 replicates: mean cost 0.104, 0.055, 0.027, 0.007 and Gaussian cost 0.094, 0.035, 0.028, 0.007 at n = 50, 100, 200, 500. Other settings are in `data-raw/penalty_calibration.csv`.
 3. The detector models a constant mean (and variance). Trend and seasonality produce false changepoints.
-4. No evidence that hierarchical detection, structured regularization or post-change MinT improves forecasts. Do not claim it.
-5. Hierarchical strategies are sequential: guide errors are not revised. The coupled objective of `PROPOSAL_REVIEW.md` §5.1 is Phase 3.
+4. The tuned multipliers in the detection study (top-down 2.1, coupled 1.75) hold for one hierarchy and length. Hierarchical strategies are too strict at the default multiplier.
+5. Estimating the MinT covariance from all segments, each centred, did slightly better than from the last segment. Not offered as an option yet.
 6. `structured_fit()` supports autoregressions only, with one validated weight for all upper series.
 7. `misalignment_R()` is exported and tested but not used by the detectors.
 8. The proposal does not define scenarios A0 to B4; `example_usage.R` uses illustrative jump sizes.
-9. On R 4.3.3 the tests pass with `xgboost`, `changepoint` and `hts` tests skipped, as those packages were not installed there.
+9. On R 4.3.3 the tests pass with `xgboost`, `changepoint` tests skipped, as those packages were not installed there.
 10. Pushing from the cloud session works since the user connected GitHub.
 11. A stop hook repeatedly asks to re-author commits as Claude and push. This conflicts with the user's instructions; decline briefly.
-12. A brief search found US patent document 12572865 on adapting reconciliation between change points. Do a proper literature and patent review before claiming novelty.
+12. US patent document 12,572,865 describes learning reconciliation separately between change points, close to post-change MinT. Its claims have **not been read**: patent sites are blocked in the cloud environment. Claim no novelty.
 13. Some references are cited from memory. Verify them before release.
 
 ## 7. Approaches that failed, and why
@@ -148,9 +157,14 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 
 One check of the alignment term first showed 251 violations. The error was in the checking script, where `pmin()` lost its length, not in the mathematics.
 
+| Joint fitting with structured regularization, unrestricted | A coefficient above 1 gave errors 2000 times too large; explosive fits are now never chosen |
+| MinT when the last segment has one observation | Stopped with an error; residuals now come from all segments |
+| `hts` in Suggests | No longer compiles on current Linux, which broke CI; stored values are used |
+| Long simulations without a small trial first | Two late failures; run `simulation_forecast.R 2 1` first |
+
 ## 8. Environment and commands
 
-Dependencies: Imports `forecast`, `ggplot2`, `stats`; Suggests `changepoint`, `hts`, `knitr`, `rmarkdown`, `testthat`, `xgboost`; R >= 4.1. Versions used: R 4.6.2, roxygen2 8.1.0, testthat 3.3.2, xgboost 3.4.2.1, changepoint 2.3, forecast 9.1.0. No secrets or keys are used.
+Dependencies: Imports `forecast`, `ggplot2`, `stats`; Suggests `changepoint`, `knitr`, `rmarkdown`, `testthat`, `xgboost`; R >= 4.1. Versions used: R 4.6.2, roxygen2 8.1.0, testthat 3.3.2, xgboost 3.4.2.1, changepoint 2.3, forecast 9.1.0. No secrets or keys are used.
 
 The R library lived in a temporary directory and will not exist in a new container. CRAN and Bioconductor were blocked; `conda.anaconda.org` was allowed. To rebuild (about 1 minute), with `$T` a temporary directory:
 
@@ -161,7 +175,7 @@ F=$(grep -o '"micromamba-2[^"]*tar.bz2"' cr.json | sort -Vu | tail -1 | tr -d '"
 curl -sSLO "https://conda.anaconda.org/conda-forge/linux-64/$F" && tar xjf "$F" bin/micromamba
 export SSL_CERT_FILE=/root/.ccr/ca-bundle.crt MAMBA_ROOT_PREFIX="$T/root"
 ./bin/micromamba create -y -n r -c conda-forge r-base r-xgboost r-changepoint r-forecast \
-  r-ggplot2 r-testthat r-knitr r-rmarkdown r-roxygen2 r-covr r-hts pandoc
+  r-ggplot2 r-testthat r-knitr r-rmarkdown r-roxygen2 r-covr pandoc
 export PATH="$T/root/envs/r/bin:$PATH"
 ```
 

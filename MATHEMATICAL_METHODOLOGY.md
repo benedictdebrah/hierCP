@@ -2,7 +2,7 @@
 
 This document separates what the current code computes from what a valid method should compute. Evidence for claims about the code is in [AUDIT.md](AUDIT.md).
 
-References below to "the current code" mean the original code (commit `9d9963a`). Implemented since: §3 (Phase 1); noise-scaled penalties, nearest-distance alignment, structured regularization for autoregressions, WLS and MinT, and training-data scaling of errors (Phase 2). Not implemented: §4.2 and §4.3.
+References below to "the current code" mean the original code (commit `9d9963a`). Implemented since: §3 (Phase 1); noise-scaled penalties, nearest-distance alignment, structured regularization for autoregressions, WLS and MinT, and training-data scaling of errors (Phase 2). Coupled segmentation (§4.2, with the second alignment term) and a penalty for AR(1) noise (Phase 3). Not implemented: §4.3. Empirical results are in [SIMULATION_RESULTS.md](SIMULATION_RESULTS.md).
 
 Status labels: **[Standard]** established result, cited. **[Derived]** argued here. **[Checked]** also tested numerically during the audit. **[Proposed]** new design, not yet implemented or evaluated.
 
@@ -88,7 +88,7 @@ The upper series are exact sums of the bottoms. If bottom means jump by δ_t, th
 
 This rules out universal claims for either top-down or bottom-up, and suggests what hierarchical structure really supplies: *prior knowledge about which series change together*.
 
-### 4.2 Coupled segmentation **[Proposed]**
+### 4.2 Coupled segmentation
 
 Define one objective over all series, with E the parent–child edges:
 
@@ -111,7 +111,7 @@ So each update is an exact PELT problem. **[Checked]** For n = 10, the pruned al
 
 Cycling through the series never increases J, and there are finitely many segmentations, so with a consistent tie rule the procedure terminates. It reaches a **blockwise** minimum, which need not be global; multiple starts (independent, top-down, bottom-up) should be compared by J.
 
-**Caveats.** Because of §4.1, J is a penalised criterion, not a likelihood: the data terms overlap. Choice of η, D and β_j needs calibration by simulation. Whether it beats independent detection is an open empirical question.
+**Caveats.** Because of §4.1, J is a penalised criterion, not a likelihood: the data terms overlap. Choice of η, D and β_j needs calibration by simulation. In simulations it beat independent detection only for shared changes.
 
 ### 4.3 Bottom-panel alternative **[Proposed]**
 

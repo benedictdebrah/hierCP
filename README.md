@@ -4,9 +4,7 @@ Changepoint detection and coherent forecasting for hierarchical time series in R
 
 > **Under development.** Version 0.1.0 contained errors that invalidate its
 > results; see [NEWS.md](NEWS.md) and [AUDIT.md](AUDIT.md). The algorithms have
-> since been corrected and tested. Whether the hierarchical strategies or
-> structured regularization improve forecasts has **not** been evaluated yet
-> ([DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), Phase 3).
+> since been corrected and tested.
 
 ## What it does
 
@@ -48,8 +46,8 @@ rolling_origin(sim$Y, hier, h = 6, initial = 90, reconciliation = "mint")$accura
 | `fit_forecast()` | Detect, forecast and reconcile |
 | `rolling_origin()` | Out-of-sample evaluation |
 | `detect_cp_window()`, `detect_cp_independent()` | Changepoints in one series, or in every series separately |
-| `detect_cp_topdown()`, `detect_cp_bottomup()` | Changepoints guided by other levels of the hierarchy |
-| `cp_penalty()`, `noise_variance()` | Default penalty |
+| `detect_cp_topdown()`, `detect_cp_bottomup()`, `detect_cp_coupled()` | Changepoints shared across the hierarchy |
+| `cp_penalty()`, `noise_variance()`, `noise_ar1()` | Penalties, with allowance for autocorrelation |
 | `base_forecast_last_segment()` | Forecast one segment |
 | `gm11_fit()`, `gm11_forecast()`, `arima_lastseg_forecast()`, `xgboost_forecast()` | Base models |
 | `reconcile()`, `reconcile_ols()`, `reconcile_forecasts()`, `coherence_ok()` | Reconciliation and coherence check |
@@ -58,12 +56,27 @@ rolling_origin(sim$Y, hier, h = 6, initial = 90, reconciliation = "mint")$accura
 | `sim_hier_data()` | Simulated data |
 | `plot_hierarchy()`, `plot_series_cps()` | Plots |
 
+## Do the hierarchical methods help?
+
+Only in some situations; see [SIMULATION_RESULTS.md](SIMULATION_RESULTS.md). In
+one simulated design:
+
+- Accounting for a large change reduced squared forecast error by 60 to 78%
+  compared with ignoring it. How it was detected mattered much less.
+- With equal false-positive rates, top-down detection found more weak changes
+  shared by all series than independent detection, and fewer changes in single
+  series. Independent detection is therefore the default.
+- `inheritance = "strict"` misses changes that cancel in the total.
+
 ## Known limitations
 
 - The detectors assume independent noise around a constant level within
   segments. **Autocorrelation, trend and seasonality cause false changepoints.**
   With autocorrelation 0.3, about half of simulated series without changes gave
-  one. Raise the penalty with `betas` for such data.
+  one. For such data use
+  `betas = function(x) cp_penalty(x, autocorrelation = TRUE)`, which reduces this
+  to about 3% at length 200 but finds fewer real changes. Trend and seasonality
+  must be removed first.
 - Even with independent noise, about 10% of series of length 50 without changes
   give a false changepoint, falling to 3% at length 200.
 - Prediction intervals are not implemented.

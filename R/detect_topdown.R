@@ -20,8 +20,14 @@
 #' segmented optimally, but errors in the guide are passed on and are not
 #' revised.
 #'
-#' Whether these strategies improve on [detect_cp_independent()] has not been
-#' established.
+#' In simulations with equal false-positive rates, top-down detection found more
+#' weak changes shared by all series than [detect_cp_independent()], and fewer
+#' changes in single series. Bottom-up detection differed little from independent
+#' detection. `"strict"` inheritance missed all changes that cancel in the total.
+#' The alignment penalty makes these strategies stricter than independent
+#' detection at the same `betas`; in that study the default multiplier of 2.5
+#' would have had to be about 2.1 (top-down) or 2.4 (bottom-up) for equal
+#' false-positive rates. See `SIMULATION_RESULTS.md` in the package repository.
 #'
 #' @param Y Numeric matrix, columns ordered as the rows of the summing matrix.
 #' @param hierarchy Object from [new_hierarchy()].

@@ -19,6 +19,13 @@
 #' the independent, top-down and bottom-up solutions and returns the best result.
 #' This need not be the global minimum.
 #'
+#' In simulations with equal false-positive rates it found more weak changes
+#' shared by all series than independent detection and fewer changes in single
+#' series, but it was no better overall than [detect_cp_topdown()], and slower. It
+#' is stricter than independent detection at the same `betas`: a multiplier of
+#' about 1.75 in [cp_penalty()] gave equal rates in that study. See
+#' `SIMULATION_RESULTS.md` in the package repository.
+#'
 #' With `eta = eta_parent = 0` the result equals [detect_cp_independent()].
 #'
 #' @inheritParams detect_hierarchical
