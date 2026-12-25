@@ -48,15 +48,17 @@ coherence_ok <- function(ytilde, S, tol = 1e-8) {
 #' Hyndman, R. J., Ahmed, R. A., Athanasopoulos, G. and Shang, H. L. (2011).
 #' Optimal combination forecasts for hierarchical time series. *Computational
 #' Statistics & Data Analysis*, 55(9), 2579-2589.
+#' \doi{10.1016/j.csda.2011.03.006}
 #'
 #' Schaefer, J. and Strimmer, K. (2005). A shrinkage approach to large-scale
-#' covariance matrix estimation. *Statistical Applications in Genetics and
-#' Molecular Biology*, 4(1), article 32.
+#' covariance matrix estimation and implications for functional genomics.
+#' *Statistical Applications in Genetics and Molecular Biology*, 4(1), article 32.
+#' \doi{10.2202/1544-6115.1175}
 #'
 #' Wickramasuriya, S. L., Athanasopoulos, G. and Hyndman, R. J. (2019). Optimal
 #' forecast reconciliation for hierarchical and grouped time series through
 #' trace minimization. *Journal of the American Statistical Association*,
-#' 114(526), 804-819.
+#' 114(526), 804-819. \doi{10.1080/01621459.2018.1448825}
 #' @examples
 #' S <- rbind(diag(3), 1)
 #' reconcile(rbind(c(1, 2, 3)), S)

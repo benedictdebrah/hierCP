@@ -36,6 +36,7 @@
 #' @references Killick, R., Fearnhead, P. and Eckley, I. A. (2012). Optimal
 #'   detection of changepoints with a linear computational cost. *Journal of the
 #'   American Statistical Association*, 107(500), 1590-1598.
+#'   \doi{10.1080/01621459.2012.737745}
 #' @examples
 #' set.seed(1)
 #' x <- c(rnorm(50), rnorm(50, mean = 4))

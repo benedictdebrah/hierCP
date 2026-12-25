@@ -19,3 +19,4 @@
 ^memory$
 ^SIMULATION_RESULTS\.md$
 ^_pkgdown\.yml$
+^cran-comments\.md$

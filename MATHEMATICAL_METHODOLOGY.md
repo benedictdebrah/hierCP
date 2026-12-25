@@ -208,18 +208,18 @@ AMSE measures bias, not accuracy.
 
 ## 9. References
 
-Entries marked † were located by web search during this audit, mostly as abstracts or bibliographic records. The rest are cited from general knowledge. Verify all of them before publication.
+The bibliographic details of entries marked † were checked by web search, mostly against abstracts or library records; the full papers were not all read.
 
-- Jackson, B. et al. (2005). An algorithm for optimal partitioning of data on an interval. *IEEE Signal Processing Letters*, 12.
+- † Jackson, B., Scargle, J. D. et al. (2005). [An algorithm for optimal partitioning of data on an interval](https://arxiv.org/abs/math/0309285). *IEEE Signal Processing Letters*, 12(2), 105–108.
 - † Killick, R., Fearnhead, P. and Eckley, I. A. (2012). [Optimal detection of changepoints with a linear computational cost](https://arxiv.org/abs/1101.1438v3). *JASA*, 107(500), 1590–1598.
 - † Wang, T. and Samworth, R. J. (2018). [High dimensional change point estimation via sparse projection](https://arxiv.org/pdf/1606.06246). *JRSS B*, 80, 57–83.
 - † Fisch, A., Eckley, I. A. and Fearnhead, P. (2022). [Subset multivariate collective and point anomaly detection](https://arxiv.org/abs/1909.01691). *JCGS*, 31(2), 574–585.
-- † Tickle, S. O., Eckley, I. A. and Fearnhead, P. SUBSET method; described in search results related to [arXiv:2011.03599](https://ar5iv.labs.arxiv.org/html/2011.03599). Full reference to be confirmed.
-- Hyndman, R. J. et al. (2011). Optimal combination forecasts for hierarchical time series. *Computational Statistics & Data Analysis*, 55.
+- † Tickle, S. O., Eckley, I. A. and Fearnhead, P. (2021). [A computationally efficient, high-dimensional multiple changepoint procedure with application to global terrorism incidence](https://arxiv.org/abs/2011.03599). *JRSS A*, 184(4), 1303–1325.
+- † Hyndman, R. J., Ahmed, R. A., Athanasopoulos, G. and Shang, H. L. (2011). [Optimal combination forecasts for hierarchical time series](https://robjhyndman.com/publications/hierarchical/). *Computational Statistics & Data Analysis*, 55(9), 2579–2589.
 - † Wickramasuriya, S. L., Athanasopoulos, G. and Hyndman, R. J. (2019). [Optimal forecast reconciliation … through trace minimization](https://econpapers.repec.org/RePEc:taf:jnlasa:v:114:y:2019:i:526:p:804-819). *JASA*, 114(526), 804–819.
 - † Shiratori, T., Kobayashi, K. and Takano, Y. (2020). [Prediction of hierarchical time series using structured regularization …](https://pmc.ncbi.nlm.nih.gov/articles/PMC7660543). *PLoS ONE*, 15(11), e0242099.
 - † Athanasopoulos, G. and Kourentzes, N. (2023). [On the evaluation of hierarchical forecasts](https://ideas.repec.org/a/eee/intfor/v39y2023i4p1502-1511.html). *International Journal of Forecasting*, 39(4), 1502–1511.
 - † [US patent document 12572865](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12572865), on adapting hierarchical reconciliation.
 - † Romano, G., Rigaill, G., Runge, V. and Fearnhead, P. (2022). [Detecting abrupt changes in the presence of local fluctuations and autocorrelated noise](https://arxiv.org/abs/2005.01379). *JASA*, 117(540), 2147–2162.
-- Chakar, S. et al. (2017). A robust approach for estimating change-points in the mean of an AR(1) process. *Bernoulli*, 23.
-- Deng, J.-L. (1982). Control problems of grey systems. *Systems & Control Letters*, 1.
+- † Chakar, S., Lebarbier, E., Lévy-Leduc, C. and Robin, S. (2017). [A robust approach for estimating change-points in the mean of an AR(1) process](https://arxiv.org/abs/1403.1958). *Bernoulli*, 23(2), 1408–1447.
+- † Deng, J.-L. (1982). Control problems of grey systems. *Systems & Control Letters*, 1(5), 288–294. doi:10.1016/S0167-6911(82)80025-X

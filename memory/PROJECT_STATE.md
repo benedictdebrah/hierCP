@@ -4,8 +4,8 @@ Updated 25 December 2026, at the end of Phase 4. Next actions: [NEXT_STEPS.md](N
 
 ## 0. Read this first
 
-- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `d189879` (Phase 3). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
-- Phases 0 to 4 are complete. **Phase 5 is not approved.**
+- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `d161b7b` (Phase 4). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
+- Phases 0 to 4 are complete. Phase 5 (CRAN preparation) is approved; the local work is done and the remaining steps need the user (NEXT_STEPS §2).
 
 ## 1. Objective and requirements
 
@@ -108,7 +108,7 @@ Removed: `R/forecast_and_reconcile.R` (duplicated or unused functions). Untracke
 
 ### Verified
 
-- `R CMD check --no-manual` (R 4.6.2, Linux): status OK. Coverage 99.1%; 1198 test expectations.
+- `R CMD check --as-cran` with PDF manual (R 4.6.2, Linux; remote CRAN lookups off): status OK. Coverage 99.1%; 1198 test expectations.
 - Detection, including both hierarchical strategies with every inheritance option: equals exhaustive search on short series. Single-series detection also equals the `changepoint` package.
 - Reconciliation: equals the textbook formulas, and `hts` for WLS and MinT.
 - `structured_fit()`: coefficients have zero gradient of the documented (convex) objective, with equal and unequal segments; `lambda = 0` equals `lm()`; no effect with common regressors.
@@ -127,7 +127,7 @@ Seat belt data: a change at month 169 (law from month 170) in both front-seat se
 
 ### Not verified
 
-- CRAN incoming checks, the PDF manual, and CI on the latest commits (see CI on GitHub).
+- CRAN's online incoming checks (name, URLs, DOIs), win-builder, and CI on commits after `d161b7b`.
 - Everything listed under "Not studied" in `SIMULATION_RESULTS.md`, including real data.
 
 ## 6. Known problems and challenges
@@ -202,7 +202,7 @@ R CMD build hierCP
 LC_ALL=C.UTF-8 _R_CHECK_FORCE_SUGGESTS_=false NOT_CRAN=true R CMD check --no-manual hierCP_*.tar.gz
 ```
 
-`LC_ALL=C.UTF-8` avoids a false locale warning; `NOT_CRAN=true` includes the simulation test. Coverage, from a copy: `Rscript -e 'covr::package_coverage()'`. Do not use `--as-cran` offline: its incoming check stops with an error.
+`LC_ALL=C.UTF-8` avoids a false locale warning; `NOT_CRAN=true` includes the simulation test. Coverage, from a copy: `Rscript -e 'covr::package_coverage()'`. For `--as-cran` without access to CRAN, set `_R_CHECK_CRAN_INCOMING_REMOTE_=FALSE` and `_R_CHECK_SYSTEM_CLOCK_=false`.
 
 Commit identity, needed again in a fresh clone:
 

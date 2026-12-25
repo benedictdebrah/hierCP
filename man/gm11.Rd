@@ -39,5 +39,5 @@ gm11_forecast(fit, h = 3)
 }
 \references{
 Deng, J.-L. (1982). Control problems of grey systems. \emph{Systems &
-Control Letters}, 1(5), 288-294.
+Control Letters}, 1(5), 288-294. \doi{10.1016/S0167-6911(82)80025-X}
 }

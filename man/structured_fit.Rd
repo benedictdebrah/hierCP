@@ -84,4 +84,5 @@ fit$ytilde
 Shiratori, T., Kobayashi, K. and Takano, Y. (2020). Prediction of
 hierarchical time series using structured regularization and its application
 to artificial neural networks. \emph{PLoS ONE}, 15(11), e0242099.
+\doi{10.1371/journal.pone.0242099}
 }

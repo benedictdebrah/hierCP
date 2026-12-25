@@ -59,6 +59,7 @@ ensure_colnames <- function(x, names) {
 #' @references Shiratori, T., Kobayashi, K. and Takano, Y. (2020). Prediction of
 #'   hierarchical time series using structured regularization and its application
 #'   to artificial neural networks. *PLoS ONE*, 15(11), e0242099.
+#'   \doi{10.1371/journal.pone.0242099}
 #' @examples
 #' sim <- sim_hier_data(Tn = 100, phi = 0.5, seed = 1)
 #' hier <- new_hierarchy(sim$S, sim$levels)

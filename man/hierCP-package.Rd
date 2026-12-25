@@ -6,7 +6,15 @@
 \alias{hierCP-package}
 \title{hierCP: Hierarchical Changepoints and Forecast Reconciliation}
 \description{
-Tools for changepoint detection in hierarchical time series (independent, top-down and bottom-up) by exact penalised optimal partitioning with pruning, following Killick, Fearnhead and Eckley (2012) \doi{10.1080/01621459.2012.737745}. Forecasts are made from the segment after the last changepoint and combined into coherent forecasts by bottom-up aggregation, least squares or minimum trace reconciliation (Wickramasuriya, Athanasopoulos and Hyndman, 2019) \doi{10.1080/01621459.2018.1448825}, or structured regularization (Shiratori, Kobayashi and Takano, 2020) \doi{10.1371/journal.pone.0242099}.
+Tools for changepoint detection in hierarchical time series (each series separately, or guided by other levels) by exact penalised optimal partitioning with pruning, following Killick, Fearnhead and Eckley (2012) \doi{10.1080/01621459.2012.737745}. Forecasts are made from the segment after the last changepoint and combined into coherent forecasts by bottom-up aggregation, least squares or minimum trace reconciliation (Wickramasuriya, Athanasopoulos and Hyndman, 2019) \doi{10.1080/01621459.2018.1448825}, or structured regularization (Shiratori, Kobayashi and Takano, 2020) \doi{10.1371/journal.pone.0242099}.
+}
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/benedictdebrah/hierCP}
+  \item Report bugs at \url{https://github.com/benedictdebrah/hierCP/issues}
+}
+
 }
 \author{
 \strong{Maintainer}: Benedict Debrah \email{benedictdebrah.o@gmail.com} [copyright holder]

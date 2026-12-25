@@ -15,7 +15,7 @@
 #' @return `gm11_fit()` returns a list with `a`, `b`, the first observation
 #'   `x1_1` and the length `n`. `gm11_forecast()` returns `h` forecasts.
 #' @references Deng, J.-L. (1982). Control problems of grey systems. *Systems &
-#'   Control Letters*, 1(5), 288-294.
+#'   Control Letters*, 1(5), 288-294. \doi{10.1016/S0167-6911(82)80025-X}
 #' @examples
 #' fit <- gm11_fit(100 * 1.1^(0:7))
 #' gm11_forecast(fit, h = 3)

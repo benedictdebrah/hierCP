@@ -1,4 +1,4 @@
-# hierCP 0.1.0.9000
+# hierCP 0.2.0
 
 Numerical results differ from version 0.1.0, whose detection and forecasting
 results were not valid (see `AUDIT.md` in the repository).

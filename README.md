@@ -2,9 +2,8 @@
 
 Changepoint detection and coherent forecasting for hierarchical time series in R.
 
-> **Under development.** Version 0.1.0 contained errors that invalidate its
-> results; see [NEWS.md](NEWS.md) and [AUDIT.md](AUDIT.md). The algorithms have
-> since been corrected and tested.
+> Version 0.1.0 contained errors that invalidate its results; see `NEWS.md` and
+> the [audit](https://github.com/benedictdebrah/hierCP/blob/main/AUDIT.md). The algorithms have since been corrected and tested.
 
 ## What it does
 
@@ -72,7 +71,8 @@ difference to forecast accuracy there.
 
 ## Do the hierarchical methods help?
 
-Only in some situations; see [SIMULATION_RESULTS.md](SIMULATION_RESULTS.md). In
+Only in some situations; see the
+[simulation results](https://github.com/benedictdebrah/hierCP/blob/main/SIMULATION_RESULTS.md). In
 one simulated design:
 
 - Accounting for a large change reduced squared forecast error by 60 to 78%

@@ -1,12 +1,12 @@
 Package: hierCP
 Type: Package
 Title: Hierarchical Changepoints and Forecast Reconciliation
-Version: 0.1.0.9000
+Version: 0.2.0
 Authors@R: person(given = "Benedict", family = "Debrah",
     email = "benedictdebrah.o@gmail.com", role = c("aut", "cre", "cph"))
 Description: Tools for changepoint detection in hierarchical time series
-    (independent, top-down and bottom-up) by exact penalised optimal
-    partitioning with pruning, following Killick, Fearnhead and Eckley (2012)
+    (each series separately, or guided by other levels) by exact penalised
+    optimal partitioning with pruning, following Killick, Fearnhead and Eckley (2012)
     <doi:10.1080/01621459.2012.737745>. Forecasts are made from the segment
     after the last changepoint and combined into coherent forecasts by
     bottom-up aggregation, least squares or minimum trace reconciliation
@@ -14,7 +14,10 @@ Description: Tools for changepoint detection in hierarchical time series
     <doi:10.1080/01621459.2018.1448825>, or structured regularization (Shiratori,
     Kobayashi and Takano, 2020) <doi:10.1371/journal.pone.0242099>.
 License: MIT + file LICENSE
+URL: https://github.com/benedictdebrah/hierCP
+BugReports: https://github.com/benedictdebrah/hierCP/issues
 Encoding: UTF-8
+Language: en-GB
 Depends: R (>= 4.1.0)
 Imports:
     forecast,
@@ -24,6 +27,7 @@ Suggests:
     changepoint,
     knitr,
     rmarkdown,
+    spelling,
     testthat (>= 3.0.0),
     xgboost
 VignetteBuilder: knitr
