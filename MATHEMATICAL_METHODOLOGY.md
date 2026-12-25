@@ -97,6 +97,7 @@ where dist(t, τ_p) is the distance to the nearest parent changepoint and is ∞
 
 - η = 0 gives independent detection. Larger η favours alignment.
 - D caps the penalty, so a strong child-only change (such as one that cancels in the parent) survives at bounded cost.
+- After reviewing the proposal, a second term is recommended: each parent change should be near a change in at least one child ([PROPOSAL_REVIEW.md](PROPOSAL_REVIEW.md) §5.1). Updates stay exact.
 - It replaces both the reversed penalty and the ad hoc filter in the current code.
 
 **Block updates are exact.** Fix all series except j.
@@ -155,7 +156,7 @@ This is a valid ridge problem that shrinks aggregates to **zero**. **[Checked]**
 
     min_θ  Σ_t { ||b_t − b̂_t(θ)||² + Σ_i λ_i (y_{U,i,t} − h_i' b̂_t(θ))² }
 
-This appears to be the idea in Shiratori et al. (2020). The exact formulation must be confirmed from the paper.
+This is eq. 35 of the original proposal, which follows Shiratori et al. (2020). It equals generalised least squares with weight Q = I + H' diag(λ) H, and has no effect when all bottom models are linear with separate parameters and share the same regressors ([PROPOSAL_REVIEW.md](PROPOSAL_REVIEW.md) §3.6).
 
 **Choosing λ.** Minimise rolling-origin validation error, with the scale normalised by series variance. Changepoints must be re-estimated inside each training window; otherwise future information leaks.
 

@@ -1,6 +1,7 @@
 # hierCP audit
 
 Audited commit: `9d9963a` (version 0.1.0). No existing file was changed.
+Updated after receiving the original proposal; see [PROPOSAL_REVIEW.md](PROPOSAL_REVIEW.md).
 Companion documents: [MATHEMATICAL_METHODOLOGY.md](MATHEMATICAL_METHODOLOGY.md), [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## 1. Summary
@@ -74,6 +75,7 @@ To see problems hidden behind D1, defects were repaired one at a time in a scrat
 
 - **D1, indexing.** `F[1] <- -beta` represents F(0), but the recursion reads F(j−1) as `F[j-1]`. At `j = 1` this is `F[0]`, a zero-length vector, which the guard on line 31 silently skips. `F[1]` is then overwritten with `Inf`, and `Inf` propagates. **[Run]** Every `F` is `Inf` and every back-pointer 0. Over 300 random series the code found **0** changepoints; the exact reference found **722**.
 - **D2, pruning is not valid PELT.** With K = 0, PELT discards `s` when `F(s) + C(s+1,t) >= F(t)`. The code keeps `s` only when `F(s) + C(s+1,t) + beta < F(t)`. Since `F(t)` is the *minimum* of the left side (absent extra penalties), no candidate can satisfy this, so all are pruned. **[Run]** With D1 alone fixed, a 200-point series with one change yields **199** changepoints.
+  The proposal's Theorem 2 has −β where the code has +β, so this is a sign error.
 - **D3.** `Rset - 1 >= 1` always drops the start `j = 1`.
 - **D4, window.** Retaining the last `w` candidates means no segment can exceed about `w` observations. **[Run]** With D1–D3 fixed and one true change at 100, `w = 20` returns 20, 40, 60, …, 180. The windowed solution differed from the optimum in 182 of 200 random series.
 
@@ -128,9 +130,9 @@ With all four corrected, the result matched the exact optimum and the `changepoi
 
 **Correct? No. Hierarchical sharing is not properly implemented**, even after repairing 3.1:
 
-- **H1.** `misalignment_R(tau_i, tau_j)` sums, over `tau_j`, the distance to the nearest `tau_i`. Called with one candidate and all parent changepoints, it sums the distance from the candidate to **every** parent changepoint. **[Run]** With parents {40, 100, 160}, a perfectly aligned candidate at 100 is penalised 120. In a repaired detector with true changes at 40 and 160, both exactly on parent changepoints, `eta = 2` removed both; the nearest-distance version kept both.
+- **H1.** The function itself matches eq. 9 of the proposal; the way it is called does not. `misalignment_R(tau_i, tau_j)` sums, over `tau_j`, the distance to the nearest `tau_i`. Called with one candidate and all parent changepoints, it sums the distance from the candidate to **every** parent changepoint. **[Run]** With parents {40, 100, 160}, a perfectly aligned candidate at 100 is penalised 120. In a repaired detector with true changes at 40 and 160, both exactly on parent changepoints, `eta = 2` removed both; the nearest-distance version kept both.
 - **H2.** **[Run]** Parent {100}: child {20, 60} keeps {20, 60}, but child {20, 60, 103} keeps only {103}. Adding a detection deletes two others. The result minimises no stated objective.
-- **Penalty by level.** `log(n)/(1+level)` has no derivation in the repository. **[Run]** On pure noise with four unit-variance bottoms, a repaired detector gave false changepoints at both levels in 100 of 100 replicates.
+- **Penalty by level.** `log(n)/(1+level)` has no derivation in the repository and differs from the proposal's eq. 14. **[Run]** On pure noise with four unit-variance bottoms, a repaired detector gave false changepoints at both levels in 100 of 100 replicates.
 - **Cancellation.** **[Run]** Opposite jumps of +3 and −3 were detected in each bottom and were absent in the aggregate. Top-down filtering relies on the series where such changes are invisible.
 - With the default `eta = 0`, no sharing occurs in the fit, only the filter.
 - Children whose parent is more than one level away get no parent. **[Run]**
@@ -172,7 +174,7 @@ With all four corrected, the result matched the exact optimum and the `changepoi
 - `mid` and `top` weights are only ever used as a sum.
 - **[Run]** It errors for a hierarchy with no upper level.
 
-**Relation to literature.** The name and the bottom/mid/top weights resemble Shiratori, Kobayashi and Takano (2020), who add upper-level terms while fitting bottom predictors. That paper regularises upper-level *forecasts* using data; this code penalises their *magnitude*. The link is an inference: the repository cites nothing, and the paper's exact formula should be checked against its text before implementation.
+**Relation to literature.** The name and the bottom/mid/top weights resemble Shiratori, Kobayashi and Takano (2020), who add upper-level terms while fitting bottom predictors. That paper regularises upper-level *forecasts* using data; this code penalises their *magnitude*. The proposal confirms the link: it cites that paper, and its eq. 35 penalises upper-level errors. The code does not implement that equation.
 
 **Improve.** Penalise upper-level *errors*, and choose λ by rolling-origin validation (methodology §6).
 
@@ -221,7 +223,7 @@ Switching to a different model family depending on whether a change was detected
 
 **Assumptions.** Positive data, near-exponential growth, a not near 0. None is checked.
 
-**Correct?** The fit is right in ordinary cases; the forecast is not (**G1**). The first difference subtracts the wrong quantity, and the exponent is one step early. **[Run]**
+**Correct?** The fit is right in ordinary cases; the forecast is not (**G1**). The wrong sign comes from eq. 51 of the proposal; its eq. 52 is correct. The first difference subtracts the wrong quantity, and the exponent is one step early. **[Run]**
 
 | Series | Coded forecast | Correct GM(1,1) |
 |---|---|---|
