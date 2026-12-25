@@ -12,3 +12,8 @@ last_segment <- function(x, tau) {
   }
   x[(max(tau) + 1):length(x)]
 }
+
+# Deviations of a series from the mean of each of its segments.
+segment_deviations <- function(x, tau) {
+  x - stats::ave(x, findInterval(seq_along(x) - 1, tau))
+}

@@ -115,3 +115,22 @@ test_that("betas may be a function, and all strategies use it", {
     expect_true(coherence_ok(a$ytilde, toy_hierarchy()$S))
   }
 })
+
+test_that("a last segment of one or two observations does not break MinT or WLS", {
+  set.seed(1)
+  for (k in 1:2) {
+    A <- rnorm(60) + 30 * (seq_len(60) > 60 - k)
+    Y <- cbind(A, B = rnorm(60))
+    Y <- cbind(Y, rowSums(Y))
+    for (r in c("mint", "wls_var")) {
+      fit <- fit_forecast(Y, toy_hierarchy(), h = 2, base_model = "mean", reconciliation = r,
+                          betas = function(x) cp_penalty(x, multiplier = 5))
+      expect_identical(fit$taus$A, 60L - as.integer(k))
+      # The variance comes from all segments of A, so A is not treated as exact.
+      E <- cbind(A - ave(A, seq_len(60) > 60 - k), Y[, 2] - mean(Y[, 2]),
+                 Y[, 3] - ave(Y[, 3], seq_len(60) > 60 - k))
+      ref <- reconcile_forecasts(fit$base, toy_hierarchy()$S, if (r == "mint") "mint_shrink" else r, E)
+      expect_equal(fit$ytilde, ref, ignore_attr = TRUE)
+    }
+  }
+})

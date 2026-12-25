@@ -21,7 +21,8 @@
 #'   `"wls_var"` or `"mint"` (shrinkage), see [reconcile_forecasts()];
 #'   `"structured"`, see [structured_fit()]; or `"none"` (base forecasts of all
 #'   series, generally not coherent). `"wls_var"` and `"mint"` use only
-#'   residuals after the last changepoint of each series.
+#'   residuals after the last changepoint of each series. If that leaves fewer
+#'   than 3, they use the deviations from the mean of each of its segments.
 #' @param betas Penalty per changepoint: one value per series, or a function; see
 #'   [detect_cp_independent()].
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
@@ -103,6 +104,12 @@ fit_forecast <- function(Y, hierarchy, h = 6,
   if (reconciliation %in% c("wls_var", "mint") && "xgboost" %in% models) {
     stop("Reconciliation \"", reconciliation, "\" needs residuals, which are not ",
          "available for XGBoost. Use \"ols\" or \"wls_struct\".", call. = FALSE)
+  }
+
+  if (reconciliation %in% c("wls_var", "mint")) {
+    for (j in which(colSums(!is.na(residuals)) < 3)) {
+      residuals[, j] <- segment_deviations(Y[, j], taus[[j]])
+    }
   }
 
   ytilde <- switch(reconciliation,

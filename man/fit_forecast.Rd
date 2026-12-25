@@ -51,7 +51,8 @@ hierarchical strategies; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()
 \code{"wls_var"} or \code{"mint"} (shrinkage), see \code{\link[=reconcile_forecasts]{reconcile_forecasts()}};
 \code{"structured"}, see \code{\link[=structured_fit]{structured_fit()}}; or \code{"none"} (base forecasts of all
 series, generally not coherent). \code{"wls_var"} and \code{"mint"} use only
-residuals after the last changepoint of each series.}
+residuals after the last changepoint of each series. If that leaves fewer
+than 3, they use the deviations from the mean of each of its segments.}
 
 \item{betas}{Penalty per changepoint: one value per series, or a function; see
 \code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
