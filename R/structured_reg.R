@@ -31,15 +31,16 @@ ensure_colnames <- function(x, names) {
 #' If `lambda` is `NULL`, one value for all upper series is chosen from `grid`
 #' by rolling-origin validation on `Y`. Changepoints are detected again in every
 #' training period, so no later data are used. The criterion is the squared
-#' error of all series, each divided by its noise variance.
+#' error of all series, each divided by its noise variance. Values that give an
+#' explosive autoregression are not chosen.
 #'
 #' @param Y Numeric matrix, one column per series, bottom series first.
 #' @param hierarchy Object from [new_hierarchy()].
 #' @param h Forecast horizon.
 #' @param lambda Non-negative weight: one value, one per upper series, or `NULL`
 #'   to choose it.
-#' @param order Autoregressive order. It is reduced for short or constant
-#'   segments.
+#' @param order Autoregressive order. It is reduced for segments that are short,
+#'   constant, or whose own least squares fit is explosive.
 #' @param taus List of changepoints, at least for the bottom series. Default
 #'   `detect(Y)`.
 #' @param detect Function returning such a list for a data matrix. Default
@@ -72,17 +73,25 @@ structured_fit <- function(Y, hierarchy, h, lambda = NULL, order = 1, taus = NUL
   if (is.null(detect)) detect <- detect_cp_independent
   if (is.null(taus)) taus <- detect(Y)
 
+  YB <- Y[, seq_len(hierarchy$nb), drop = FALSE]
   validation <- NULL
   if (nrow(H) == 0L) {
     lambda <- numeric(0)
   } else if (is.null(lambda)) {
     validation <- validate_lambda(Y, hierarchy, h, order, detect, grid, n_origins)
-    lambda <- validation$lambda[which.min(validation$loss)]
+    # Best value that is stationary; lambda = 0 always is (see ar_design()).
+    for (l in c(validation$lambda[base::order(validation$loss)], 0)) {
+      lambda <- l
+      if (is_stationary_fit(structured_ar(YB, H, taus, order, rep(l, nrow(H))))) break
+    }
   }
   lambda <- check_lambda(lambda, nrow(H))
 
-  YB <- Y[, seq_len(hierarchy$nb), drop = FALSE]
   fit <- structured_ar(YB, H, taus, order, lambda)
+  if (!is_stationary_fit(fit)) {
+    warning("This `lambda` gives explosive autoregressions; forecasts may be unusable.",
+            call. = FALSE)
+  }
   yhatB_star <- forecast_ar(YB, fit, h)
   yhatB <- if (all(lambda == 0)) yhatB_star else {
     forecast_ar(YB, structured_ar(YB, H, taus, order, 0 * lambda), h)
@@ -153,10 +162,21 @@ ar_design <- function(x, start, order) {
   repeat {
     k <- seq_len(m - p) + p
     X <- cbind(rep(1, m - p), if (p > 0) matrix(seg[outer(k, seq_len(p), "-")], m - p))
-    if (p == 0 || (max(abs(seg)) > 1e-10 * abs(centre) && qr(X)$rank == p + 1)) break
+    if (p == 0) break
+    fit <- qr(X)
+    if (max(abs(seg)) > 1e-10 * abs(centre) && fit$rank == p + 1 &&
+        is_stationary(qr.coef(fit, seg[k])[-1])) break
     p <- p - 1
   }
   list(X = X, y = seg[k], rows = start + k, centre = centre)
+}
+
+# Do autoregressive coefficients give a stationary process?
+is_stationary <- function(phi) {
+  !length(phi) || all(Mod(polyroot(c(1, -phi))) > 1)
+}
+is_stationary_fit <- function(coefs) {
+  all(vapply(coefs, function(a) is_stationary(a[-1]), logical(1)))
 }
 
 forecast_ar <- function(YB, coefs, h) {

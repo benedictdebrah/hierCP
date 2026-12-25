@@ -121,3 +121,35 @@ test_that("validation uses only past data and picks the smallest loss", {
   expect_warning(short <- structured_fit(Y[1:15, ], hier3, h = 4), "Too few")
   expect_identical(short$lambda, c(0, 0))
 })
+
+test_that("chosen lambda never gives explosive forecasts", {
+  # Replicate 56 of the cancelling scenario in data-raw/simulation_forecast.R,
+  # where a coefficient above 1 made the forecast error 2000 times too large.
+  S <- rbind(diag(4), c(1, 1, 0, 0), c(0, 0, 1, 1), 1)
+  hier <- new_hierarchy(S, c(2, 2, 2, 2, 1, 1, 0))
+  cps <- list(170, 170, NULL, NULL)
+  sim <- sim_hier_data(206, S = S, levels = c(2, 2, 2, 2, 1, 1, 0), cps_bottom = cps,
+                       jumps = list(3, -3, NULL, NULL), noise = c(1, 1, 2, 3), rho = 0.3,
+                       phi = 0.5, seed = 1856)
+  taus <- sim$cps
+  detect <- function(Y) lapply(taus, function(t) t[t < nrow(Y)])
+  fit <- structured_fit(sim$Y[1:200, ], hier, h = 6, taus = taus, detect = detect)
+  expect_true(all(vapply(fit$coefficients, function(a) all(abs(a[-1]) < 1), NA)))
+  expect_lt(max(abs(fit$ytilde - sim$means[201:206, ]) / rowSums(S)[col(fit$ytilde)]), 6)
+  v <- fit$validation
+  if (which.min(v$loss) != which(v$lambda == fit$lambda[1])) {
+    expect_warning(structured_fit(sim$Y[1:200, ], hier, h = 6, taus = taus,
+                                  lambda = v$lambda[which.min(v$loss)]), "explosive")
+  }
+})
+
+test_that("explosive separate fits are reduced to a lower order", {
+  expect_true(is_stationary(c(0.5, 0.3)))
+  expect_false(is_stationary(1.01))
+  expect_false(is_stationary(c(0.7, 0.5)))
+  expect_true(is_stationary(numeric(0)))
+  x <- 1.1^(1:30)
+  one <- new_hierarchy(matrix(1), 0)
+  fit <- structured_fit(matrix(x), one, h = 2, taus = list(integer(0)))
+  expect_length(fit$coefficients[[1]], 1)
+})

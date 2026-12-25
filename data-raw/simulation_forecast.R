@@ -157,6 +157,15 @@ for (d in c("independent", "oracle")) for (mo in c("mean", "arima")) {
                         function(r) r$detector == d & r$model == mo & r$method == "sum", character()), 3))
   }
 }
+cat("\n## Covariance for MinT (mean model): after the last change against whole series,\n",
+    "  and all segments, each centred, against after the last change\n")
+for (d in c("independent", "topdown", "coupled")) {
+  for (p in list(c("mint", "mint_full"), c("mint_within", "mint"))) {
+    cat("\n", d, p[1], "against", p[2], "\n")
+    print(round(compare(function(r) r$detector == d & r$model == "mean" & r$method == p[1],
+                        function(r) r$detector == d & r$model == "mean" & r$method == p[2], character()), 3))
+  }
+}
 cat("\n## Structured regularization against lambda = 0 (AR(1) models)\n")
 for (d in c("none", "independent", "oracle")) {
   cat("\n", d, "\n")
