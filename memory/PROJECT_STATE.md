@@ -4,7 +4,7 @@ Updated 25 December 2026, at the end of Phase 4. Next actions: [NEXT_STEPS.md](N
 
 ## 0. Read this first
 
-- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `d161b7b` (Phase 4). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
+- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `b3ae942` (Phase 4). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
 - Phases 0 to 4 are complete. Phase 5 (CRAN preparation) is approved; the local work is done and the remaining steps need the user (NEXT_STEPS §2).
 
 ## 1. Objective and requirements
@@ -125,7 +125,7 @@ Seat belt data: a change at month 169 (law from month 170) in both front-seat se
 
 ### Not verified
 
-- CRAN's online incoming checks (name, URLs, DOIs), win-builder, and CI on commits after `d161b7b`.
+- CRAN's online incoming checks (name, URLs, DOIs), win-builder, and CI on commits after `b3ae942`.
 - Everything listed under "Not studied" in `SIMULATION_RESULTS.md`, including real data.
 
 ## 6. Known problems and challenges
