@@ -203,3 +203,13 @@ plot_series_cps(sim$Y[,1], taus[[1]])
 - Reconciliation ensures forecasts are coherent across the hierarchy.
 - Metrics help evaluate forecast accuracy.
 - Plotting functions aid in visualizing results.
+
+## Author
+
+Benedict Debrah (author and maintainer).
+
+## Reference
+
+The methodology is based on:
+
+> Akuffo, B. (2025). *An enhanced technique for forecasting hierarchical processes in the presence of changepoints through structured regularization.* PhD Mathematical Statistics proposal presentation, Kwame Nkrumah University of Science and Technology, Kumasi, Ghana.
