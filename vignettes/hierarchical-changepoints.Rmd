@@ -2,43 +2,125 @@
 title: "Hierarchical Changepoints with hierCP"
 output: rmarkdown::html_vignette
 vignette: >
-  %\\VignetteIndexEntry{Hierarchical Changepoints with hierCP}
-  %\\VignetteEngine{knitr::rmarkdown}
-  \\usepackage[utf8]{inputenc}
+  %\VignetteIndexEntry{Hierarchical Changepoints with hierCP}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
-```r
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3)
+```
+
+Some data come in parts that add up to a total: shops and a company, or clinics
+and a country. hierCP finds when such series suddenly changed (their
+*changepoints*), forecasts each series from the data after its last change, and
+adjusts the forecasts so that the parts add up to the total (makes them
+*coherent*).
+
+This vignette shows the steps one by one on simulated data. For an analysis of
+real monthly data, with seasons and trends, see `vignette("seatbelts")`.
+
+## Data
+
+Three bottom series and their total. The first changes at time 60 and the
+second at time 90. The first three rows of the matrix given to `new_hierarchy()`
+stand for the bottom series, and the row of ones for their total.
+
+```{r data}
 library(hierCP)
+set.seed(1)
+n <- 120
+bottom <- cbind(
+  A = 20 + rnorm(n) + 4 * (seq_len(n) > 60),
+  B = 10 + rnorm(n) - 3 * (seq_len(n) > 90),
+  C = 15 + rnorm(n)
+)
+Y <- cbind(bottom, Total = rowSums(bottom))
+hier <- new_hierarchy(rbind(diag(3), 1), levels = c(1, 1, 1, 0),
+                      series_names = colnames(Y))
+```
 
-# Simulate data
-sim <- sim_hier_data(Tn=120, nb=3)
-Y <- sim$Y; S <- sim$S; lev <- sim$levels
+## Detection
 
-# Build hierarchy
-hier <- new_hierarchy(S, levels = lev)
+The penalty per changepoint is by default `cp_penalty()`: 2.5 times the noise
+variance, estimated from first differences, times `log(n)`.
 
-# Plot hierarchy
-plot_hierarchy(hier)
+```{r detect}
+detect_cp_independent(Y)
+apply(Y, 2, cp_penalty)
+```
 
-# Detect CPs
-taus_ind <- detect_cp_independent(Y, lev, w=15, cost="mean")
+Each number is the last observation before a change. A higher penalty gives fewer
+changes.
 
-# Fit & forecast
-res <- fit_forecast(Y, hier, h=8, strategy="topdown")
-str(res)
+```{r plot}
+plot_series_cps(Y[, "A"], detect_cp_window(Y[, "A"]), title = "Series A")
+```
 
-# Plot an example series with CPs
-plot_series_cps(Y[,1], taus_ind[[1]], title="Bottom series 1")
+This assumes **independent noise around a constant level**. Autocorrelation,
+trend and seasonality cause false changepoints: with first-order autocorrelation
+0.3, about half of simulated series without changes gave at least one. For such
+data let the penalty allow for it:
 
-# Adaptive Forecasting with XGBoost
+```{r autocorrelation}
+set.seed(2)
+x <- as.numeric(arima.sim(list(ar = 0.6), 200)) # no changes
+length(detect_cp_window(x))
+length(detect_cp_window(x, beta = cp_penalty(x, autocorrelation = TRUE)))
+```
 
-The package now supports adaptive forecasting based on changepoint detection:
+For several series, use
+`betas = function(x) cp_penalty(x, autocorrelation = TRUE)`. The price is that
+fewer real changes are found; see `?cp_penalty`.
 
-- **No changepoints detected**: Uses XGBoost on the full series for robust forecasting
-- **Changepoints detected**: Uses GM(1,1) for short segments or ARIMA for longer segments
+The top-down and bottom-up strategies favour changepoints near those already
+found in parents or children. With `inheritance = "strict"` only the same
+locations are allowed.
 
-```r
-# Run pipeline with adaptive forecasting
-res <- fit_forecast(Y, hier, h=8, strategy="topdown")
-# XGBoost is automatically used for series without detected changepoints
+```{r topdown}
+detect_cp_topdown(Y, hier)
+```
+
+A change can cancel in the total, so a strict top-down search can miss it:
+
+```{r cancel}
+sim <- sim_hier_data(Tn = 100, nb = 2, cps_bottom = list(50, 50),
+                     jumps = list(6, -6), seed = 1)
+hier2 <- new_hierarchy(sim$S, sim$levels, colnames(sim$Y))
+detect_cp_topdown(sim$Y, hier2)$B1
+detect_cp_topdown(sim$Y, hier2, inheritance = "strict")$B1
+```
+
+`detect_cp_coupled()` segments all series under one objective instead of level by
+level. In simulations, sharing information helped to find weak changes common to
+all series, but cost some power for changes in a single series. Independent
+detection is the default.
+
+## Forecasting
+
+By default bottom-level forecasts are summed. Other methods, here MinT with a
+shrinkage covariance estimate, also use forecasts of the upper series.
+
+```{r forecast}
+fit <- fit_forecast(Y, hier, h = 3, reconciliation = "mint")
+fit$models
+fit$ytilde
+coherence_ok(fit$ytilde, hier$S)
+```
+
+Other base models are available through `base_model` (`"mean"`, `"xgboost"`) and
+`n_star`, which enables the GM(1,1) grey model for short positive segments.
+
+With `reconciliation = "structured"`, autoregressions of the bottom series are
+fitted jointly while also penalising the errors of the upper series; see
+`?structured_fit`.
+
+## Evaluation
+
+`rolling_origin()` repeats every step, including detection, on growing training
+periods. One simulated data set, as here, does not show that a method is better.
+
+```{r evaluate}
+rolling_origin(Y, hier, h = 3, initial = 100, step = 5,
+               base_model = "mean")$accuracy
 ```

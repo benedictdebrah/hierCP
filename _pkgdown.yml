@@ -1,0 +1,16 @@
+# Build locally with pkgdown::build_site(). No deployment is set up.
+reference:
+- title: Main functions
+  contents: [new_hierarchy, fit_forecast, rolling_origin]
+- title: Changepoint detection
+  contents: [detect_cp_window, detect_cp_independent, detect_cp_topdown, detect_cp_coupled, cp_penalty, deseasonalise, segment_cost, misalignment_R]
+- title: Forecasting models
+  contents: [base_forecast_last_segment, arima_lastseg_forecast, gm11_fit, gm11_forecast, xgboost_forecast]
+- title: Reconciliation
+  contents: [reconcile, reconcile_ols, reconcile_forecasts, structured_fit, coherence_ok]
+- title: Evaluation and simulation
+  contents: [MASE, cp_accuracy, sim_hier_data]
+- title: Plots
+  contents: [plot_hierarchy, plot_series_cps]
+- title: Helpers
+  contents: [H_from_S, get_parent_child_map, last_segment, ensure_colnames]

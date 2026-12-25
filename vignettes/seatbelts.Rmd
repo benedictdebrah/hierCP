@@ -1,0 +1,149 @@
+---
+title: "Case Study: Road Casualties and the Seat Belt Law"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Case Study: Road Casualties and the Seat Belt Law}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5, fig.height = 3)
+```
+
+The `Seatbelts` data in R give monthly numbers of car occupants killed or
+seriously injured in Great Britain from 1969 to 1984. Wearing front seat belts
+became compulsory on 31 January 1983. This makes a useful test, because we know
+where a change should appear, and where it should not: the law did not apply to
+rear seats.
+
+## Hierarchy
+
+```{r data}
+library(hierCP)
+S <- rbind(diag(3), c(1, 1, 0), 1)
+hier <- new_hierarchy(S, levels = c(2, 2, 2, 1, 0),
+                      series_names = c("Drivers", "Front passengers",
+                                       "Rear passengers", "Front seats", "Total"))
+bottom <- matrix(Seatbelts[, c("drivers", "front", "rear")], ncol = 3)
+Y <- bottom %*% t(S)
+colnames(Y) <- hier$names
+dates <- seq(as.Date("1969-01-01"), by = "month", length.out = nrow(Y))
+tail(Y, 3)
+```
+
+Rear passengers belong directly to the total, so the hierarchy is unbalanced.
+
+## Why the defaults do not suit these data
+
+Casualties have a strong seasonal pattern, trends and autocorrelation. The
+default detector assumes none of these, and finds far too many changes:
+
+```{r naive}
+lengths(setNames(detect_cp_independent(Y), hier$names))
+```
+
+Three settings deal with this:
+
+* `deseasonalise()` removes a fixed monthly pattern;
+* `cost = "trend"` fits a line, not a constant, in each segment;
+* `cp_penalty(autocorrelation = TRUE)` allows for autocorrelated noise.
+
+```{r detect}
+penalty <- function(x) cp_penalty(x, "trend", autocorrelation = TRUE)
+adjusted <- deseasonalise(Y, 12, hier, cost = "trend", betas = penalty)$adjusted
+taus <- detect_cp_independent(adjusted, cost = "trend", betas = penalty)
+names(taus) <- hier$names
+last_month <- function(tau) format(dates[tau], "%b %Y") # end of each segment
+lapply(taus, last_month)
+```
+
+The last segment of both front-seat series, of their sum and of the total starts
+in February 1983, the first full month of the law. **Rear passengers show no
+change then.** The change after October 1973 coincides with the oil crisis. That
+explanation, unlike the law, was found after seeing the result.
+
+```{r plot, fig.height = 2.6}
+for (j in c("Front seats", "Rear passengers")) {
+  print(plot_series_cps(adjusted[, j], taus[[j]], title = paste(j, "(adjusted)")))
+}
+```
+
+The February 1983 change does not depend on the exact penalty, but others do:
+
+```{r sensitivity}
+for (m in c(2, 3, 4, 6)) {
+  p <- function(x) cp_penalty(x, "trend", multiplier = m, autocorrelation = TRUE)
+  a <- deseasonalise(Y, 12, hier, cost = "trend", betas = p)$adjusted
+  tau <- detect_cp_independent(a, cost = "trend", betas = p)
+  cat("multiplier", m, "| Front seats:", last_month(tau[[4]]),
+      "| Rear:", last_month(tau[[3]]), "\n")
+}
+```
+
+## Sharing information across levels
+
+```{r topdown}
+td <- detect_cp_topdown(adjusted, hier, cost = "trend", betas = penalty)
+lapply(setNames(td, hier$names), last_month)
+```
+
+Top-down detection moves the change for rear passengers to October 1973, in line
+with the total. It does not force the seat belt change on them. With
+`inheritance = "strict"`, locations are still limited to those of the parent, so
+that option would not be able to find a change specific to rear seats.
+
+## Forecasts
+
+`fit_forecast()` does all steps. With `period = 12` it removes the seasonal
+pattern first and restores it in the forecasts.
+
+```{r forecast}
+fit <- fit_forecast(Y, hier, h = 3, strategy = "topdown", cost = "trend",
+                    betas = penalty, period = 12, reconciliation = "mint")
+round(fit$ytilde)
+coherence_ok(fit$ytilde, hier$S)
+```
+
+### Do changepoints improve them?
+
+The table is from `data-raw/seatbelts_evaluation.R` in the package repository:
+forecasts for 1 to 6 months ahead from 12 origins (every 6 months from December
+1978), with every step repeated on past data only. Errors are mean absolute
+errors relative to a seasonal naive forecast in the training period, averaged
+over the five series.
+
+| Method | Before the law (8 origins) | After (3 origins) | All 12 |
+|---|---|---|---|
+| Seasonal naive | 0.75 | 1.45 | 1.01 |
+| Seasonal ARIMA, bottom-up | 0.66 | 1.25 | 0.91 |
+| hierCP without changepoints, MinT | 0.63 | 0.90 | 0.80 |
+| hierCP independent, MinT | 0.62 | 0.93 | 0.80 |
+| hierCP top-down, MinT | 0.62 | 0.84 | 0.78 |
+| hierCP coupled, MinT | 0.62 | 0.84 | 0.78 |
+
+* **Changepoints made little difference here.** A likely reason, not tested, is
+  that ARIMA models adapt to a new level by differencing.
+* The gain over seasonal ARIMA is there without changepoints too, so it comes from
+  the treatment of seasonality.
+* The remaining origin, December 1982, just before the law, (not shown) was poor for every
+  method, with errors near 1.9. No method based on past data can foresee such a
+  change.
+* With 12 origins and one data set, differences of a few hundredths are not
+  evidence that one method is better.
+
+What changepoint detection offers here is mainly **explanation**: when casualties
+changed, and in which seats.
+
+## Limitations
+
+The seasonal pattern is assumed constant and additive, although the seasonal
+swing in these counts was probably larger when casualties were higher. The
+analysis does not control for other causes, such as petrol prices or distance
+driven, and does not by itself prove an effect of the law.
+
+## Reference
+
+Harvey, A. C. and Durbin, J. (1986). The effects of seat belt legislation on
+British road casualties: a case study in structural time series modelling.
+*Journal of the Royal Statistical Society, Series A*, 149(3), 187-227.

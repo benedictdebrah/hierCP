@@ -9,8 +9,6 @@ for (file in r_files) {
 library(stats)
 library(forecast)
 library(ggplot2)
-library(matrixStats)
-library(MASS)
 library(xgboost)
 
 # Test 1: Basic functionality
@@ -19,7 +17,7 @@ sim <- sim_hier_data(Tn=80, nb=2)
 Y <- sim$Y; S <- sim$S; lev <- sim$levels
 hier <- new_hierarchy(S=S, levels=lev, series_names=colnames(Y))
 res <- fit_forecast(Y, hier, h=6, strategy="topdown")
-print(dim(res$yhatB))
+print(dim(res$ytilde))
 print(length(res$taus))
 
 # Test 2: XGBoost forecast
@@ -31,7 +29,7 @@ print(forecasts)
 
 # Test 3: GM(1,1) forecast
 cat("\nTest 3: GM(1,1) forecast\n")
-seg <- rnorm(6)
+seg <- 10 + rnorm(6)
 gm_fit <- gm11_fit(seg)
 gm_forecast <- gm11_forecast(gm_fit, h=3, n_obs=length(seg))
 print(gm_forecast)
@@ -43,7 +41,7 @@ print(arima_forecast)
 
 # Test 5: Changepoint detection
 cat("\nTest 5: Changepoint detection\n")
-taus <- detect_cp_independent(Y, lev, w=15, cost="mean")
+taus <- detect_cp_independent(Y, cost="mean")
 print(length(taus))
 print(sapply(taus, length))
 

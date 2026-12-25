@@ -2,32 +2,88 @@
 % Please edit documentation in R/pipeline.R
 \name{fit_forecast}
 \alias{fit_forecast}
-\title{High-level pipeline: detect CPs, base-forecast, reconcile}
+\title{Detect changepoints, forecast and reconcile}
 \usage{
 fit_forecast(
   Y,
   hierarchy,
   h = 6,
-  strategy = "topdown",
-  eta = 0,
-  w = 20,
+  strategy = c("independent", "topdown", "bottomup", "coupled", "none"),
+  eta = 1,
+  w = NULL,
   soft_inherit_window = 5,
-  cost = "mean",
-  n_star = 8,
-  weights = c(bottom = 0.6, mid = 0.2, top = 0.2),
-  tune_lambda = TRUE,
-  reconciliation = "sum"
+  cost = c("mean", "gaussian", "trend"),
+  n_star = 0,
+  reconciliation = c("sum", "ols", "wls_struct", "wls_var", "mint", "structured", "none"),
+  base_model = c("arima", "mean", "xgboost"),
+  betas = NULL,
+  min_seg_len = NULL,
+  inheritance = c("none", "soft", "strict"),
+  align_cap = 5,
+  lambda = NULL,
+  order = 1,
+  period = NULL
 )
 }
 \arguments{
-\item{Y}{T x p matrix (columns are series, bottom series first in columns 1:nb, then upper series)}
+\item{Y}{Numeric matrix with one column per series, ordered as the rows of
+the summing matrix (bottom series first). A warning is given if upper series
+are not the sums of the bottom series.}
 
-\item{hierarchy}{hierarchy object from new_hierarchy()}
+\item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
 
-\item{h}{forecast horizon}
+\item{h}{Forecast horizon.}
 
-\item{strategy}{"independent" | "topdown" | "bottomup"}
+\item{strategy}{Detection strategy: \code{"independent"}; \code{"topdown"} or
+\code{"bottomup"}, see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}; \code{"coupled"}, see
+\code{\link[=detect_cp_coupled]{detect_cp_coupled()}}; or \code{"none"}, no changepoints, for comparison.}
+
+\item{eta, inheritance, soft_inherit_window, align_cap}{Options of the
+hierarchical strategies; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}.}
+
+\item{w}{Deprecated and ignored.}
+
+\item{cost}{\code{"mean"}, \code{"gaussian"} or \code{"trend"}; see \code{\link[=segment_cost_mean]{segment_cost_mean()}}.}
+
+\item{n_star, base_model}{Forecasting model; see \code{n_star} and \code{model} in
+\code{\link[=base_forecast_last_segment]{base_forecast_last_segment()}}. Not used by \code{"structured"}.}
+
+\item{reconciliation}{\code{"sum"} (bottom-up); \code{"ols"}, \code{"wls_struct"},
+\code{"wls_var"} or \code{"mint"} (shrinkage), see \code{\link[=reconcile_forecasts]{reconcile_forecasts()}};
+\code{"structured"}, see \code{\link[=structured_fit]{structured_fit()}}; or \code{"none"} (base forecasts of all
+series, generally not coherent). \code{"wls_var"} and \code{"mint"} use only
+residuals after the last changepoint of each series. If that leaves fewer
+than 3, they use the deviations from the mean of each of its segments.}
+
+\item{betas}{Penalty per changepoint: one value per series, or a function; see
+\code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
+
+\item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
+
+\item{lambda, order}{Options of \code{\link[=structured_fit]{structured_fit()}}.}
+
+\item{period}{Observations per seasonal cycle, or \code{NULL} for none. An additive
+seasonal pattern is removed first, with \code{\link[=deseasonalise]{deseasonalise()}}, and added to the
+forecasts.}
+}
+\value{
+List with
+\item{taus}{changepoints of each series;}
+\item{base}{h x (number of series) matrix of base forecasts, \code{NA} for upper
+series if they are not used;}
+\item{ytilde}{matrix of final forecasts;}
+\item{models}{model used for each series, or \code{NA};}
+\item{lambda}{weights used by \code{"structured"}, otherwise \code{NULL}.}
 }
 \description{
-High-level pipeline: detect CPs, base-forecast, reconcile
+Detects changepoints in every series, forecasts each from the observations
+after its last changepoint, and makes the forecasts coherent.
+}
+\examples{
+sim <- sim_hier_data(Tn = 100, seed = 1)
+hier <- new_hierarchy(sim$S, sim$levels, colnames(sim$Y))
+fit <- fit_forecast(sim$Y, hier, h = 3, base_model = "mean",
+                    reconciliation = "mint")
+fit$taus
+fit$ytilde
 }

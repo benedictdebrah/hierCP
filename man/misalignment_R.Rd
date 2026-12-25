@@ -2,11 +2,20 @@
 % Please edit documentation in R/costs.R
 \name{misalignment_R}
 \alias{misalignment_R}
-\title{Misalignment penalty R(tau_i, tau_j)}
+\title{Misalignment between two sets of changepoints}
 \usage{
 misalignment_R(tau_i, tau_j)
 }
-\description{
-Misalignment penalty R(tau_i, tau_j)
+\arguments{
+\item{tau_i, tau_j}{Integer vectors of changepoints.}
 }
-\keyword{internal}
+\value{
+A non-negative number; 0 if either set is empty.
+}
+\description{
+Sum, over the changepoints in \code{tau_j}, of the distance to the nearest
+changepoint in \code{tau_i}. The measure is not symmetric.
+}
+\examples{
+misalignment_R(c(40, 100), c(42, 95))
+}

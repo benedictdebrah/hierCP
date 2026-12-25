@@ -6,6 +6,19 @@
 \usage{
 plot_series_cps(x, tau, title = "Series with changepoints")
 }
+\arguments{
+\item{x}{Numeric vector.}
+
+\item{tau}{Changepoints.}
+
+\item{title}{Plot title.}
+}
+\value{
+A ggplot object.
+}
 \description{
 Plot a series with detected changepoints
+}
+\examples{
+plot_series_cps(c(1, 2, 1, 8, 9, 8), tau = 3)
 }

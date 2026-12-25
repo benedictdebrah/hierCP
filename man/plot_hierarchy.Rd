@@ -6,6 +6,15 @@
 \usage{
 plot_hierarchy(hierarchy)
 }
+\arguments{
+\item{hierarchy}{Object from \code{\link[=new_hierarchy]{new_hierarchy()}}.}
+}
+\value{
+A ggplot object.
+}
 \description{
 Plot hierarchy structure (rows of S)
+}
+\examples{
+plot_hierarchy(new_hierarchy(rbind(diag(2), 1), c(1, 1, 0)))
 }

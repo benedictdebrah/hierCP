@@ -2,30 +2,71 @@
 % Please edit documentation in R/window_partition.R
 \name{detect_cp_window}
 \alias{detect_cp_window}
-\title{Windowed optimal partition (basic PELT-style) changepoint detection}
+\title{Changepoint detection by exact penalised optimal partitioning}
 \usage{
 detect_cp_window(
   x,
-  w = 20,
+  w = NULL,
   beta = NULL,
   cost_fun = segment_cost_mean,
-  max_cp = Inf
+  max_cp = Inf,
+  extra_penalty = NULL,
+  min_seg_len = NULL
 )
 }
 \arguments{
-\item{x}{numeric vector}
+\item{x}{Numeric vector without missing values.}
 
-\item{w}{window size for candidate starts}
+\item{w}{Deprecated and ignored. It formerly limited the number of candidate
+starts, which forced false changepoints about every \code{w} observations.}
 
-\item{beta}{penalty per changepoint (default log(n))}
+\item{beta}{Non-negative penalty per changepoint. Default \code{\link[=cp_penalty]{cp_penalty()}},
+using the version for the chosen cost. Required for a
+user-supplied cost.}
 
-\item{cost_fun}{function(x,a,b) returning segment cost}
+\item{cost_fun}{\link{segment_cost_mean}, \link{segment_cost_gaussian},
+\link{segment_cost_trend}, or a function \code{f(x, a, b)} returning the cost of
+\code{x[a:b]}.}
 
-\item{max_cp}{maximum number of changepoints to return}
+\item{max_cp}{Maximum number of changepoints. If the unconstrained solution
+has more, the best solution with at most \code{max_cp} is found exactly.}
+
+\item{extra_penalty}{Optional function of a changepoint location returning an
+additional non-negative penalty (\code{Inf} forbids that location).}
+
+\item{min_seg_len}{Minimum segment length. Default 1, or 5 for
+\link{segment_cost_gaussian} and \link{segment_cost_trend}. It must be at least 2 for
+the Gaussian cost.}
 }
 \value{
-integer vector of changepoint locations (end indices of segments)
+Integer vector of changepoints in increasing order. Each is the last
+index of a segment; the end of the series is not included.
 }
 \description{
-Windowed optimal partition (basic PELT-style) changepoint detection
+Minimises the sum of segment costs plus \code{beta} per changepoint, using dynamic
+programming with the pruning rule of Killick, Fearnhead and Eckley (2012).
+}
+\details{
+With \code{F(0) = -beta}, the recursion is
+\verb{F(t) = min_s F(s) + C(s + 1, t) + beta + p(s)}, where \code{p} is \code{extra_penalty}.
+For the built-in costs, splitting a segment never increases its cost, so a
+candidate \code{s} can be dropped once
+\code{F(s) + C(s + 1, t) + p(s) > F(t) + p(t)}. When a minimum segment length is
+imposed, the drop is delayed until a segment starting after \code{t} is feasible.
+User-supplied costs are not pruned, because that property is unknown.
+
+The mean cost is the raw residual sum of squares, so \code{beta} must be on the
+scale of the noise variance; the default from \code{\link[=cp_penalty]{cp_penalty()}} estimates it.
+Independent noise is assumed: autocorrelation causes false changepoints.
+}
+\examples{
+set.seed(1)
+x <- c(rnorm(50), rnorm(50, mean = 4))
+detect_cp_window(x)
+}
+\references{
+Killick, R., Fearnhead, P. and Eckley, I. A. (2012). Optimal
+detection of changepoints with a linear computational cost. \emph{Journal of the
+American Statistical Association}, 107(500), 1590-1598.
+\doi{10.1080/01621459.2012.737745}
 }

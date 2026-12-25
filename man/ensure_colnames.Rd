@@ -2,15 +2,21 @@
 % Please edit documentation in R/structured_reg.R
 \name{ensure_colnames}
 \alias{ensure_colnames}
-\title{Ensure column names of a matrix or data.frame}
+\title{Ensure column names of a matrix or data frame}
 \usage{
 ensure_colnames(x, names)
 }
 \arguments{
-\item{x}{matrix or data.frame}
+\item{x}{Matrix or data frame.}
 
-\item{names}{vector of column names}
+\item{names}{Character vector of column names.}
+}
+\value{
+\code{x} with the given column names.
 }
 \description{
-Ensure column names of a matrix or data.frame
+Ensure column names of a matrix or data frame
+}
+\examples{
+ensure_colnames(matrix(1:4, 2), c("a", "b"))
 }

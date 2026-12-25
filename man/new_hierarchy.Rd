@@ -7,15 +7,21 @@
 new_hierarchy(S, levels, series_names = NULL)
 }
 \arguments{
-\item{S}{Summing matrix (n_total x n_bottom), bottom series must come first in row order.}
+\item{S}{Summing matrix (all series x bottom series) with non-negative
+entries. The bottom series must come first, so the first \code{ncol(S)} rows form
+an identity matrix.}
 
-\item{levels}{Integer vector of length n_total giving hierarchy level per series (0 = top/aggregate).}
+\item{levels}{Integer level of each row of \code{S}, 0 for the top. Aggregates must
+have a lower level than the series they contain.}
 
-\item{series_names}{Optional character vector of series names (length n_total).}
+\item{series_names}{Optional distinct names of the series.}
 }
 \value{
 An object of class "hierCP_hierarchy".
 }
 \description{
 Create a hierarchy object
+}
+\examples{
+new_hierarchy(rbind(diag(2), 1), levels = c(1, 1, 0), series_names = c("A", "B", "Total"))
 }

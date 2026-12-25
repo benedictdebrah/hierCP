@@ -1,29 +1,36 @@
 Package: hierCP
 Type: Package
 Title: Hierarchical Changepoints and Forecast Reconciliation
-Version: 0.1.0
-Authors@R: c(
-    person(given = "Baah", family = "Kusi", email = "nanakbaahkusi@gmail.com", role = c("aut", "cre")),
-    person(given = "Benedict", family = "Debrah", email = "benedictdebrah.o@gmail.com", role = "aut"))
-Description: Tools for hierarchical changepoint detection (independent, top-down, bottom-up), 
-    windowed optimal partition with basic PELT-style pruning, base forecasting via XGBoost (full series, no changepoints), 
-    GM(1,1) or ARIMA (last segment after changepoints), and coherent forecast reconciliation with simple structured regularization.
+Version: 0.2.0
+Authors@R: person(given = "Benedict", family = "Debrah",
+    email = "benedictdebrah.o@gmail.com", role = c("aut", "cre", "cph"))
+Description: Tools for changepoint detection in hierarchical time series
+    (each series separately, or guided by other levels) by exact penalised
+    optimal partitioning with pruning, following Killick, Fearnhead and Eckley (2012)
+    <doi:10.1080/01621459.2012.737745>. Forecasts are made from the segment
+    after the last changepoint and combined into coherent forecasts by
+    bottom-up aggregation, least squares or minimum trace reconciliation
+    (Wickramasuriya, Athanasopoulos and Hyndman, 2019)
+    <doi:10.1080/01621459.2018.1448825>, or structured regularization (Shiratori,
+    Kobayashi and Takano, 2020) <doi:10.1371/journal.pone.0242099>.
 License: MIT + file LICENSE
-VignetteBuilder: knitr
+URL: https://github.com/benedictdebrah/hierCP
+BugReports: https://github.com/benedictdebrah/hierCP/issues
 Encoding: UTF-8
-LazyData: true
+Language: en-GB
 Depends: R (>= 4.1.0)
 Imports:
-    stats,
     forecast,
     ggplot2,
-    matrixStats,
-    MASS,
-    xgboost
+    stats
 Suggests:
-    testthat (>= 3.0.0),
+    changepoint,
     knitr,
     rmarkdown,
-    pkgdown
+    spelling,
+    testthat (>= 3.0.0),
+    xgboost
+VignetteBuilder: knitr
 Config/testthat/edition: 3
-RoxygenNote: 7.3.2
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

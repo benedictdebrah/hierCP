@@ -2,15 +2,21 @@
 % Please edit documentation in R/segments.R
 \name{last_segment}
 \alias{last_segment}
-\title{Extract last segment given changepoints}
+\title{Observations after the last changepoint}
 \usage{
 last_segment(x, tau)
 }
 \arguments{
-\item{x}{numeric vector}
+\item{x}{Numeric vector.}
 
-\item{tau}{integer vector of cps}
+\item{tau}{Changepoints (last index of each segment).}
+}
+\value{
+The part of \code{x} after the largest changepoint.
 }
 \description{
-Extract last segment given changepoints
+Observations after the last changepoint
+}
+\examples{
+last_segment(1:10, c(3, 7))
 }
