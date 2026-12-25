@@ -11,14 +11,20 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3)
 ```
 
-hierCP detects changepoints in hierarchical time series, forecasts each series
-from its last segment, and makes the forecasts coherent. It is under
-development; the assumptions below matter in practice.
+Some data come in parts that add up to a total: shops and a company, or clinics
+and a country. hierCP finds when such series suddenly changed (their
+*changepoints*), forecasts each series from the data after its last change, and
+adjusts the forecasts so that the parts add up to the total (makes them
+*coherent*).
+
+This vignette shows the steps one by one on simulated data. For an analysis of
+real monthly data, with seasons and trends, see `vignette("seatbelts")`.
 
 ## Data
 
 Three bottom series and their total. The first changes at time 60 and the
-second at time 90.
+second at time 90. The first three rows of the matrix given to `new_hierarchy()`
+stand for the bottom series, and the row of ones for their total.
 
 ```{r data}
 library(hierCP)
@@ -43,6 +49,9 @@ variance, estimated from first differences, times `log(n)`.
 detect_cp_independent(Y)
 apply(Y, 2, cp_penalty)
 ```
+
+Each number is the last observation before a change. A higher penalty gives fewer
+changes.
 
 ```{r plot}
 plot_series_cps(Y[, "A"], detect_cp_window(Y[, "A"]), title = "Series A")
