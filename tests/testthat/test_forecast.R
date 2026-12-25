@@ -25,3 +25,18 @@ test_that("last_segment starts after the last changepoint", {
   expect_identical(last_segment(1:10, integer(0)), 1:10)
   expect_error(last_segment(1:10, 10), "before the end")
 })
+
+test_that("residuals line up with the data", {
+  x <- c(5, 6, 7.5, 8, 9.2)
+  r <- function(...) attr(base_forecast_last_segment(...), "residuals")
+  fit <- gm11_fit(x)
+  k <- 1:5
+  fitted <- c(NA, diff((x[1] - fit$b / fit$a) * exp(-fit$a * (k - 1))))
+  expect_equal(r(x, 1, n_star = 8), x - fitted)
+  expect_equal(r(x, 1, model = "mean"), x - mean(x))
+  set.seed(1)
+  y <- as.numeric(arima.sim(list(ar = 0.8), 80))
+  fc <- base_forecast_last_segment(y, 2)
+  ref <- forecast::auto.arima(y, stepwise = FALSE, approximation = TRUE)
+  expect_equal(attr(fc, "residuals"), as.numeric(residuals(ref)))
+})

@@ -15,3 +15,5 @@
 ^PROPOSAL_REVIEW\.md$
 ^example_usage\.R$
 ^test_functions\.R$
+^CLAUDE\.md$
+^memory$

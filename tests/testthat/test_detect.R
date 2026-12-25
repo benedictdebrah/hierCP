@@ -60,7 +60,9 @@ test_that("a user-supplied cost gives the same answer as the built-in one", {
   set.seed(3)
   x <- rnorm(60) + rep(c(0, 3, 1), each = 20)
   f <- function(x, a, b) sum((x[a:b] - mean(x[a:b]))^2)
-  expect_identical(detect_cp_window(x, cost_fun = f), detect_cp_window(x))
+  expect_identical(detect_cp_window(x, cost_fun = f, beta = 8), detect_cp_window(x, beta = 8))
+  expect_gt(length(detect_cp_window(x, beta = 8)), 0)
+  expect_error(detect_cp_window(x, cost_fun = f), "required")
 })
 
 test_that("results agree with the changepoint package", {

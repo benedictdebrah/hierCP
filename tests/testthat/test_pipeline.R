@@ -46,11 +46,53 @@ test_that("unknown options and mismatched data are rejected", {
   set.seed(1)
   Y <- toy_data()
   hier <- toy_hierarchy()
-  expect_error(fit_forecast(Y, hier, strategy = "mint"), "should be one of")
-  expect_error(fit_forecast(Y, hier, reconciliation = "mint"), "should be one of")
+  expect_error(fit_forecast(Y, hier, strategy = "nonsense"), "should be one of")
+  expect_error(fit_forecast(Y, hier, reconciliation = "nonsense"), "should be one of")
   expect_error(fit_forecast(Y[, 1:2], hier), "3 series")
   expect_error(fit_forecast(Y, hier, h = 0), "positive integer")
-  expect_error(fit_forecast(Y, hier, betas = 1:3), "independent")
+  for (s in c("independent", "topdown", "bottomup")) {
+    expect_error(fit_forecast(Y, hier, strategy = s, betas = 1), "one value per series")
+  }
+  Y[1, 3] <- 1e3
+  expect_warning(fit_forecast(Y, hier, h = 1, base_model = "mean"), "not the sums")
+})
+
+test_that("every reconciliation method uses the base forecasts and residuals", {
+  set.seed(1)
+  Y <- toy_data()
+  hier <- toy_hierarchy()
+  f <- function(r, ...) fit_forecast(Y, hier, h = 2, base_model = "mean", reconciliation = r, ...)
+  taus <- f("none")$taus
+  expect_identical(unname(taus), list(30L, integer(0), 30L))
+  E <- sapply(1:3, function(j) {
+    x <- last_segment(Y[, j], taus[[j]])
+    c(rep(NA, 60 - length(x)), x - mean(x))
+  })
+  base <- f("none")$ytilde
+  for (m in c("wls_struct", "wls_var", "mint")) {
+    ref <- reconcile_forecasts(base, hier$S, if (m == "mint") "mint_shrink" else m, E)
+    expect_equal(f(m)$ytilde, ref, ignore_attr = TRUE)
+  }
+  s <- f("structured", lambda = 1, order = 1)
+  expect_equal(s$ytilde, structured_fit(Y, hier, 2, lambda = 1, taus = taus)$ytilde)
+  expect_identical(s$models, c("ar(1)", "ar(1)", NA))
+  expect_identical(s$lambda, 1)
+})
+
+test_that("penalties apply to every strategy", {
+  set.seed(1)
+  Y <- toy_data()
+  for (s in c("independent", "topdown", "bottomup")) {
+    fit <- fit_forecast(Y, toy_hierarchy(), h = 1, strategy = s, betas = rep(1e9, 3), base_model = "mean")
+    expect_identical(lengths(fit$taus, use.names = FALSE), c(0L, 0L, 0L))
+  }
+})
+
+test_that("residual-based methods refuse XGBoost", {
+  skip_if_not_installed("xgboost")
+  set.seed(1)
+  expect_error(fit_forecast(toy_data(), toy_hierarchy(), h = 1, base_model = "xgboost",
+                            reconciliation = "mint"), "residuals")
 })
 
 test_that("a hierarchy with a single series works", {
