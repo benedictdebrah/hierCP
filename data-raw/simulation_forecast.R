@@ -26,6 +26,8 @@ scenarios <- list(
   weak = list(cps = rep(list(120), 4), jumps = as.list(0.7 * sds)),
   cancelling = list(cps = list(late, late, NULL, NULL), jumps = list(3, -3, NULL, NULL))
 )
+tuning <- read.csv("data-raw/simulation_detection_tuning.csv")
+tuned <- setNames(tuning$multiplier, tuning$detector)
 jobs <- expand.grid(rep = seq_len(reps), scenario = names(scenarios), phi = c(0, 0.5),
                     stringsAsFactors = FALSE)
 
@@ -38,15 +40,19 @@ run <- function(k) {
   actual <- sim$Y[n + 1:h, ] + rep(30 * rowSums(S), each = h)
   Sigma <- outer(sds, sds) * (0.3 + 0.7 * diag(4))
   v <- diag(S %*% Sigma %*% t(S))
-  # Penalties suited to the noise; with them no detector is handicapped.
-  b <- function(x) cp_penalty(x, autocorrelation = g$phi > 0)
+  # Multipliers from simulation_detection.R give all detectors the same
+  # false-positive rate for independent noise.
+  b <- function(d) {
+    force(d)
+    function(x) cp_penalty(x, multiplier = tuned[[d]], autocorrelation = g$phi > 0)
+  }
   none <- rep(list(integer(0)), 7)
   taus <- list(
     none = none, oracle = unname(sim$cps),
-    independent = detect_cp_independent(Y, betas = b),
-    topdown = detect_cp_topdown(Y, hier, betas = b),
-    bottomup = detect_cp_bottomup(Y, hier, betas = b),
-    coupled = detect_cp_coupled(Y, hier, betas = b)[1:7]
+    independent = detect_cp_independent(Y, betas = b("independent")),
+    topdown = detect_cp_topdown(Y, hier, betas = b("topdown")),
+    bottomup = detect_cp_bottomup(Y, hier, betas = b("bottomup")),
+    coupled = detect_cp_coupled(Y, hier, betas = b("coupled"))[1:7]
   )
   cache <- new.env()
   base <- function(j, tau, model) { # detectors often agree, so reuse fits
@@ -66,6 +72,9 @@ run <- function(k) {
       r <- attr(f[[j]], "residuals")
       c(rep(NA, n - length(r)), r)
     })
+    # A last segment of one or two points has too few residuals for a variance.
+    few <- colSums(!is.na(E)) < 3
+    if (any(few)) E[, few] <- within(tau)[, few]
     list(yhat = sapply(f, as.numeric), E = E)
   }
   # Mean-model residuals of whole series, each segment centred separately.
@@ -90,9 +99,9 @@ run <- function(k) {
       add(d, model, "mint_full", mse(rec(a$yhat, "mint_shrink", fit(none, model)$E)))
       if (model == "mean") add(d, model, "mint_within", mse(rec(a$yhat, "mint_shrink", within(taus[[d]]))))
     }
-    det <- switch(d, none = , oracle = NULL, independent = function(Y) detect_cp_independent(Y, betas = b),
-      topdown = function(Y) detect_cp_topdown(Y, hier, betas = b),
-      bottomup = function(Y) detect_cp_bottomup(Y, hier, betas = b), NULL)
+    det <- switch(d, none = , oracle = NULL, independent = function(Y) detect_cp_independent(Y, betas = b("independent")),
+      topdown = function(Y) detect_cp_topdown(Y, hier, betas = b("topdown")),
+      bottomup = function(Y) detect_cp_bottomup(Y, hier, betas = b("bottomup")), NULL)
     if (d %in% c("none", "oracle", "independent")) {
       # For the controls, validation periods use the same known changepoints.
       if (is.null(det)) det <- function(Z) lapply(taus[[d]], function(t) t[t < nrow(Z)])
@@ -108,7 +117,7 @@ res <- parallel::mclapply(seq_len(nrow(jobs)), run, mc.cores = cores, mc.presche
 bad <- vapply(res, inherits, NA, "try-error")
 if (any(bad)) stop(sum(bad), " replicates failed: ", res[[which(bad)[1]]])
 res <- do.call(rbind, res)
-saveRDS(res, file.path(tempdir(), "simulation_forecast.rds"))
+if (nzchar(Sys.getenv("KEEP_RAW"))) saveRDS(res, Sys.getenv("KEEP_RAW"))
 
 summary <- aggregate(mse ~ phi + scenario + detector + model + method, res,
                      function(x) c(mean = mean(x), se = sd(x) / sqrt(length(x))))
@@ -119,7 +128,7 @@ write.csv(summary, "data-raw/simulation_forecast.csv", row.names = FALSE)
 # Paired comparisons: ratio of mean errors, and the difference in its standard errors.
 compare <- function(a, b, by) {
   m <- merge(res[a(res), ], res[b(res), ], by = c("rep", "scenario", "phi", by))
-  key <- do.call(paste, c(m[c("phi", "scenario", setdiff(by, NULL))], sep = " | "))
+  key <- do.call(paste, c(m[c("phi", "scenario", by)], sep = " | "))
   t(sapply(split(m, key), function(x) {
     d <- x$mse.x - x$mse.y
     c(ratio = mean(x$mse.x) / mean(x$mse.y), z = if (all(d == 0)) 0 else mean(d) / (sd(d) / sqrt(nrow(x))))

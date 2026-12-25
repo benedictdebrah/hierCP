@@ -7,7 +7,8 @@
 # false-positive rate. Writes data-raw/simulation_detection.csv.
 library(hierCP)
 null_reps <- 500
-reps <- 200
+arg <- commandArgs(TRUE)
+reps <- if (length(arg)) as.integer(arg[1]) else 300
 target <- 0.10
 cores <- max(1, min(4, parallel::detectCores()))
 n <- 200
@@ -51,15 +52,20 @@ critical <- function(f, Y) {
   }
   mean(range)
 }
+tuning_file <- "data-raw/simulation_detection_tuning.csv"
+if (!file.exists(tuning_file)) { # delete the file to tune again
 crit <- do.call(rbind, parallel::mclapply(seq_len(null_reps), function(i) {
   Y <- simulate(rep(list(NULL), 4), NULL, i)$Y
   vapply(detectors, critical, numeric(1), Y = Y)
 }, mc.cores = cores))
-m <- apply(crit, 2, quantile, 1 - target)
-cat("Tuned multipliers:\n")
-print(round(m, 2))
-cat("False-positive rate at the default 2.5:\n")
-print(colMeans(crit > 2.5))
+write.csv(data.frame(detector = names(detectors),
+                     multiplier = round(apply(crit, 2, quantile, 1 - target), 2),
+                     false_positive_rate_at_2.5 = colMeans(crit > 2.5)),
+          tuning_file, row.names = FALSE)
+}
+tuning <- read.csv(tuning_file)
+print(tuning)
+m <- setNames(tuning$multiplier, tuning$detector)
 
 # 2. Power. Jumps are in noise standard deviations.
 at <- function(...) list(...)
@@ -73,7 +79,7 @@ scenarios <- list(
   shared_strong = list(at(120, 120, 120, 120), at(3, 3, 3, 3))
 )
 score <- function(taus, cps, series) {
-  a <- do.call(rbind, Map(cp_accuracy, taus[series], cps[series], n = n, tol = 10))
+  a <- as.data.frame(do.call(rbind, Map(cp_accuracy, taus[series], cps[series], n = n, tol = 10)))
   true <- lengths(cps[series])
   c(recall = sum(a$recall * true) / sum(true),
     false = sum(a$n_detected * (1 - a$precision)))
@@ -84,6 +90,8 @@ res <- parallel::mclapply(seq_len(nrow(jobs)), function(k) {
   sim <- simulate(sc[[1]], sc[[2]], 1e5 + k)
   sapply(names(detectors), function(d) score(detectors[[d]](sim$Y, m[[d]]), sim$cps, 1:4))
 }, mc.cores = cores)
+bad <- vapply(res, inherits, NA, "try-error")
+if (any(bad)) stop(sum(bad), " replicates failed: ", res[[which(bad)[1]]])
 res <- simplify2array(res) # score x detector x job
 out <- do.call(rbind, lapply(names(scenarios), function(sc) {
   r <- res[, , jobs$scenario == sc]
