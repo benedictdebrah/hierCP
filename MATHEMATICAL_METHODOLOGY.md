@@ -119,9 +119,19 @@ Model only the bottom vector, b_t ~ N(μ_i, Σ), and penalise each change time b
 
 Related published work includes sparse projection (Wang and Samworth, 2018) and subset-based penalised costs (Tickle, Eckley and Fearnhead; Fisch, Eckley and Fearnhead, 2022). A simple version in which all series change together is a multivariate PELT problem and makes a useful baseline.
 
-### 4.4 Novelty
+### 4.4 Related work and novelty
 
-A brief search found no paper combining hierarchical changepoint detection with reconciliation, but it did surface a US patent document (12572865) on adapting reconciliation between detected change points. This was not a systematic review. Do not claim novelty before one is done.
+A few web searches (December 2026; abstracts and search extracts only) gave the following. This is **not** a systematic review.
+
+| Work | Overlap |
+|---|---|
+| US patent document 12,572,865, "Automatic and dynamic adaptation of hierarchical reconciliation for time series forecasting" | Its description covers detecting change points, or taking them from domain knowledge, and learning a reconciliation matrix for each period between them, optionally regularised across periods. This is close to estimating the MinT covariance after the last change. **Its claims were not read** (the patent sites were not reachable) |
+| Scalable dynamic forecast reconciliation, arXiv 2409.12856 | Covariances that change over time in reconciliation |
+| Lee and co-authors on forecast combination under structural breaks, arXiv 2209.01697 | Separate precision matrices by regime, for combination, not hierarchies |
+| Detection in panel data, arXiv 1609.06805 | Series may share changepoints but need not |
+| DeCAFS, Romano et al. (2022); AR1Seg, Chakar et al. (2017) | Changepoints with AR(1) noise. DeCAFS also estimates noise parameters from differences at several lags. The penalty in this package is a simpler correction, not a new method |
+
+No source was found that combines *detection coupled across an aggregation hierarchy* with reconciliation. That absence, from a brief search, does not support a claim of novelty. Post-change covariance estimation should be presented as an evaluation, not an invention, until the patent and the literature have been reviewed properly, if necessary with legal advice.
 
 ## 5. Base forecasts
 
@@ -210,4 +220,6 @@ Entries marked † were located by web search during this audit, mostly as abstr
 - † Shiratori, T., Kobayashi, K. and Takano, Y. (2020). [Prediction of hierarchical time series using structured regularization …](https://pmc.ncbi.nlm.nih.gov/articles/PMC7660543). *PLoS ONE*, 15(11), e0242099.
 - † Athanasopoulos, G. and Kourentzes, N. (2023). [On the evaluation of hierarchical forecasts](https://ideas.repec.org/a/eee/intfor/v39y2023i4p1502-1511.html). *International Journal of Forecasting*, 39(4), 1502–1511.
 - † [US patent document 12572865](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12572865), on adapting hierarchical reconciliation.
+- † Romano, G., Rigaill, G., Runge, V. and Fearnhead, P. (2022). [Detecting abrupt changes in the presence of local fluctuations and autocorrelated noise](https://arxiv.org/abs/2005.01379). *JASA*, 117(540), 2147–2162.
+- Chakar, S. et al. (2017). A robust approach for estimating change-points in the mean of an AR(1) process. *Bernoulli*, 23.
 - Deng, J.-L. (1982). Control problems of grey systems. *Systems & Control Letters*, 1.
