@@ -2,8 +2,8 @@
 
 Audited commit: `9d9963a` (version 0.1.0). No existing file was changed during the audit.
 This describes that commit only; many defects have since been fixed ([NEWS.md](NEWS.md)).
-Updated after receiving the original proposal; see [PROPOSAL_REVIEW.md](PROPOSAL_REVIEW.md).
-Companion documents: [MATHEMATICAL_METHODOLOGY.md](MATHEMATICAL_METHODOLOGY.md), [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+Updated after receiving the original proposal.
+Companion document: [MATHEMATICAL_METHODOLOGY.md](MATHEMATICAL_METHODOLOGY.md).
 
 ## 1. Summary
 

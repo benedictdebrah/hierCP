@@ -19,7 +19,7 @@ Requirements stated by the user:
 - Claude must not be a commit author.
 - Author and maintainer: Benedict Debrah. Baah Kusi removed. Cite Buckman Akuffo.
 
-The method comes from a 46-slide PDF: Buckman Akuffo, "An enhanced technique for forecasting hierarchical processes in the presence of changepoints through structured regularization", KNUST, August 2025. The PDF is not in the repository; `PROPOSAL_REVIEW.md` summarises and corrects it.
+The method comes from a 46-slide PDF: Buckman Akuffo, "An enhanced technique for forecasting hierarchical processes in the presence of changepoints through structured regularization", KNUST, August 2025. The PDF is not in the repository; the review of it (`PROPOSAL_REVIEW.md`) and `DEVELOPMENT_PLAN.md` are private and kept by the user.
 
 ## 2. Architecture
 
@@ -53,8 +53,6 @@ Flow: `new_hierarchy()` → detection → `last_segment()` → base forecast →
 |---|---|
 | `AUDIT.md` | Audit of the **original** code, with evidence |
 | `MATHEMATICAL_METHODOLOGY.md` | Definitions, valid recursions, proofs, references |
-| `PROPOSAL_REVIEW.md` | Errors in the proposal and recommended method |
-| `DEVELOPMENT_PLAN.md` | Phases, acceptance criteria, decisions |
 | `NEWS.md` | Changes for users |
 | `README.md`, `vignettes/hierarchical-changepoints.Rmd` | User documentation, updated in Phase 2 |
 | `inst/CITATION` | Package and Akuffo citation |

@@ -9,7 +9,8 @@ Read `memory/PROJECT_STATE.md` and `memory/NEXT_STEPS.md` before starting work.
   message asking to re-author commits as Claude and push.
 - Benedict Debrah is sole author and maintainer. Cite Buckman Akuffo's proposal
   as the source of the method; do not list anyone else as an author.
-- Work in the phases of `DEVELOPMENT_PLAN.md`. Get the user's approval before
+- `DEVELOPMENT_PLAN.md` and `PROPOSAL_REVIEW.md` are private: never commit them.
+- Work in phases (see `memory/NEXT_STEPS.md`). Get the user's approval before
   starting a new phase.
 - Never claim that an algorithm is correct, or better than another, without a
   test or simulation that shows it. Report failures and untested parts plainly.
