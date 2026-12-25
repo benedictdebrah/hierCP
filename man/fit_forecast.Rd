@@ -8,7 +8,7 @@ fit_forecast(
   Y,
   hierarchy,
   h = 6,
-  strategy = c("independent", "topdown", "bottomup"),
+  strategy = c("independent", "topdown", "bottomup", "coupled"),
   eta = 1,
   w = NULL,
   soft_inherit_window = 5,
@@ -33,8 +33,9 @@ are not the sums of the bottom series.}
 
 \item{h}{Forecast horizon.}
 
-\item{strategy}{Detection strategy: \code{"independent"}, \code{"topdown"} or
-\code{"bottomup"}; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}} for the last two.}
+\item{strategy}{Detection strategy: \code{"independent"}; \code{"topdown"} or
+\code{"bottomup"}, see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}; or \code{"coupled"}, see
+\code{\link[=detect_cp_coupled]{detect_cp_coupled()}}.}
 
 \item{eta, inheritance, soft_inherit_window, align_cap}{Options of the
 hierarchical strategies; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()}}.}
@@ -52,7 +53,8 @@ hierarchical strategies; see \code{\link[=detect_cp_topdown]{detect_cp_topdown()
 series, generally not coherent). \code{"wls_var"} and \code{"mint"} use only
 residuals after the last changepoint of each series.}
 
-\item{betas}{Penalty per changepoint for each series; default \code{\link[=cp_penalty]{cp_penalty()}}.}
+\item{betas}{Penalty per changepoint: one value per series, or a function; see
+\code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
 
 \item{min_seg_len}{Minimum segment length; see \code{\link[=detect_cp_window]{detect_cp_window()}}.}
 

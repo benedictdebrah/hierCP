@@ -33,7 +33,8 @@
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
 #' @param inheritance `"none"`, `"soft"` or `"strict"`.
 #' @param align_cap Distance beyond which misalignment costs no more.
-#' @param betas Penalty per changepoint for each series; default [cp_penalty()].
+#' @param betas Penalty per changepoint: one value per series, or a function; see
+#'   [detect_cp_independent()].
 #' @return List with one integer vector of changepoints per series.
 #' @examples
 #' sim <- sim_hier_data(Tn = 80, seed = 1)

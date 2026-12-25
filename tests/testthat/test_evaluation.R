@@ -69,3 +69,32 @@ test_that("default penalties control false positives for independent noise", {
   expect_lt(rate(segment_cost_mean), 0.08)
   expect_lt(rate(segment_cost_gaussian), 0.08)
 })
+
+test_that("autocorrelation-aware penalty", {
+  set.seed(1)
+  x <- as.numeric(arima.sim(list(ar = 0.6), 20000))
+  expect_equal(noise_ar1(x), 0.6, tolerance = 0.05)
+  # Long-run variance of an AR(1) process with unit innovations: 1 / (1 - phi)^2.
+  expect_equal(cp_penalty(x, autocorrelation = TRUE), 2.5 * log(20000) / 0.4^2, tolerance = 0.15)
+  expect_equal(cp_penalty(x, "gaussian", autocorrelation = TRUE), 3 * log(20000) * 4, tolerance = 0.15)
+  shifted <- x + rep(c(0, 50), each = 10000)
+  expect_equal(noise_ar1(shifted), noise_ar1(x), tolerance = 0.01)
+  expect_equal(noise_ar1(1e6 * x), noise_ar1(x))
+  expect_identical(noise_ar1(rep(1, 10)), 0)
+  expect_identical(noise_ar1(1:3), 0)
+  expect_identical(noise_ar1(rep(c(1, -1), 20)), 0) # negative autocorrelation
+  y <- c(1, 5, 2, 8, 3, 9, 1)
+  expect_identical(cp_penalty(y, autocorrelation = TRUE), cp_penalty(y)) # phi = 0
+})
+
+test_that("autocorrelation-aware penalty reduces false positives", {
+  skip_on_cran()
+  set.seed(1)
+  false <- rowMeans(replicate(100, {
+    x <- as.numeric(arima.sim(list(ar = 0.6), 200))
+    c(length(detect_cp_window(x)),
+      length(detect_cp_window(x, beta = cp_penalty(x, autocorrelation = TRUE)))) > 0
+  }))
+  expect_gt(false[1], 0.9)
+  expect_lt(false[2], 0.15)
+})

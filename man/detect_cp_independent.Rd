@@ -18,8 +18,9 @@ detect_cp_independent(
 
 \item{levels}{Unused; kept for compatibility.}
 
-\item{betas}{Penalty per changepoint, one value per series. The default
-is \code{\link[=cp_penalty]{cp_penalty()}} applied to each series.}
+\item{betas}{Penalty per changepoint: one value per series, or a function that
+computes it from a series. Default \code{\link[=cp_penalty]{cp_penalty()}}. For autocorrelated data
+use \code{function(x) cp_penalty(x, autocorrelation = TRUE)}.}
 
 \item{w}{Deprecated and ignored.}
 

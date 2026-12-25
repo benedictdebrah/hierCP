@@ -32,20 +32,22 @@ test_that("every method equals its textbook formula and is coherent", {
 })
 
 test_that("results agree with the hts package", {
-  skip_if_not_installed("hts")
-  o <- c(7, 5, 6, 1:4)
-  for (i in 1:10) {
-    set.seed(i)
-    E <- toy_residuals(sample(8:60, 1))
-    f <- matrix(rnorm(21), 3)
-    ref <- hts::MinT(ts(f[, o]), nodes = list(2, c(2, 2)), residual = E[, o],
-                     covariance = "shr", keep = "all", algorithms = "lu")
-    expect_equal(drop_attr(reconcile_forecasts(f, S, "mint_shrink", E))[, o],
-                 matrix(as.numeric(ref), 3))
-    ref <- hts::combinef(ts(f[, o]), nodes = list(2, c(2, 2)), keep = "all",
-                         weights = 1 / colMeans(E^2)[o], algorithms = "lu")
-    expect_equal(reconcile_forecasts(f, S, "wls_var", E)[, o], matrix(as.numeric(ref), 3))
-  }
+  # Computed by data-raw/hts_reference.R with hts 6.0.3.
+  mint <- c(1.012654554075217, 0.12655115211963261, -0.79541446097347346,
+      -0.073560817141774426, -0.36269425981059422, -0.57640545960047673,
+      -0.51547244914478751, 0.34226551104223568, 0.21724009310174353,
+      0.052990334977858183, -0.87816670895538174, -0.23413994855824105,
+      -0.66092661585363821, -0.18114961358038284)
+  wls <- c(1.2235412918290594, 0.62032808404051198, -0.76131202236664797,
+      0.021934497010002385, -0.31105992998577459, -0.45601490700386627,
+      -0.59807062470665362, 0.097398053462453449, 0.46222926946241139,
+      0.64226258105051437, -0.90913055469242821, -0.35861685354141282,
+      -0.44690128523001682, 0.28364572750910155)
+  E <- outer(1:25, 1:4, function(t, i) sin(t^1.5 * i)) %*% t(S) +
+    outer(1:25, 1:7, function(t, i) cos(t^1.3 * i) / 2)
+  f <- outer(1:2, 1:7, function(t, i) sin(t + i^2))
+  expect_equal(as.numeric(reconcile_forecasts(f, S, "mint_shrink", E)), mint)
+  expect_equal(as.numeric(reconcile_forecasts(f, S, "wls_var", E)), wls)
 })
 
 test_that("incomplete and degenerate residuals are handled", {

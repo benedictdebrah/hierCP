@@ -8,8 +8,9 @@
 #'   are not the sums of the bottom series.
 #' @param hierarchy Object from [new_hierarchy()].
 #' @param h Forecast horizon.
-#' @param strategy Detection strategy: `"independent"`, `"topdown"` or
-#'   `"bottomup"`; see [detect_cp_topdown()] for the last two.
+#' @param strategy Detection strategy: `"independent"`; `"topdown"` or
+#'   `"bottomup"`, see [detect_cp_topdown()]; or `"coupled"`, see
+#'   [detect_cp_coupled()].
 #' @param eta,inheritance,soft_inherit_window,align_cap Options of the
 #'   hierarchical strategies; see [detect_cp_topdown()].
 #' @param w Deprecated and ignored.
@@ -21,7 +22,8 @@
 #'   `"structured"`, see [structured_fit()]; or `"none"` (base forecasts of all
 #'   series, generally not coherent). `"wls_var"` and `"mint"` use only
 #'   residuals after the last changepoint of each series.
-#' @param betas Penalty per changepoint for each series; default [cp_penalty()].
+#' @param betas Penalty per changepoint: one value per series, or a function; see
+#'   [detect_cp_independent()].
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
 #' @param lambda,order Options of [structured_fit()].
 #' @return List with
@@ -40,7 +42,8 @@
 #' fit$ytilde
 #' @export
 fit_forecast <- function(Y, hierarchy, h = 6,
-                         strategy = c("independent", "topdown", "bottomup"),
+                         strategy = c("independent", "topdown", "bottomup",
+                                      "coupled"),
                          eta = 1, w = NULL, soft_inherit_window = 5,
                          cost = c("mean", "gaussian"), n_star = 0,
                          reconciliation = c("sum", "ols", "wls_struct", "wls_var",
@@ -65,6 +68,10 @@ fit_forecast <- function(Y, hierarchy, h = 6,
   detect <- function(Y) {
     if (strategy == "independent") {
       return(detect_cp_independent(Y, betas = betas, cost = cost, min_seg_len = min_seg_len))
+    }
+    if (strategy == "coupled") {
+      return(detect_cp_coupled(Y, hierarchy, eta, cost = cost, min_seg_len = min_seg_len,
+                               align_cap = align_cap, betas = betas))
     }
     detect_sequential(Y, hierarchy, eta, soft_inherit_window, cost, min_seg_len,
                       inheritance, align_cap, betas, direction = strategy)

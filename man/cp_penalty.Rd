@@ -2,10 +2,18 @@
 % Please edit documentation in R/penalty.R
 \name{cp_penalty}
 \alias{cp_penalty}
+\alias{noise_ar1}
 \alias{noise_variance}
 \title{Noise variance and default changepoint penalty}
 \usage{
-cp_penalty(x, cost = c("mean", "gaussian"), multiplier = NULL)
+cp_penalty(
+  x,
+  cost = c("mean", "gaussian"),
+  multiplier = NULL,
+  autocorrelation = FALSE
+)
+
+noise_ar1(x)
 
 noise_variance(x)
 }
@@ -16,6 +24,8 @@ noise_variance(x)
 
 \item{multiplier}{Positive number; default 2.5 for the mean cost and 3 for the
 Gaussian cost.}
+
+\item{autocorrelation}{Allow for first-order autocorrelation?}
 }
 \value{
 A single number.
@@ -42,7 +52,19 @@ least 5) was:\tabular{lll}{
 
 \strong{Positive autocorrelation invalidates these rates.} With first-order
 autocorrelation 0.3 the mean cost gave false changepoints in about half of
-such series, and with 0.6 in over 90\%. Use a larger multiplier for such data.
+such series, and with 0.6 in over 90\%.
+
+With \code{autocorrelation = TRUE} the penalty is multiplied by
+\code{(1 + phi) / (1 - phi)}, the ratio of long-run to marginal variance of a
+first-order autoregression. \code{noise_ar1()} estimates \code{phi}, between 0 and
+0.95, by comparing squared differences at lags 1 and 2 after removing the
+largest, so that mean shifts have little influence. In the same simulations
+false-positive rates were then 0.07 (\code{n = 50}), 0.03 (200) and 0.02 (500) for
+\code{phi = 0.3}, and 0.11, 0.05 and 0.02 for \code{phi = 0.6}.
+
+The price is lower power. A jump of 1.5 marginal standard deviations was found
+in 95\% of series of length 200 with \code{phi = 0.3}, 65\% with 0.6 and 34\% with
+0.8, and less often in shorter series. Trend and seasonality are not handled.
 }
 \examples{
 set.seed(1)

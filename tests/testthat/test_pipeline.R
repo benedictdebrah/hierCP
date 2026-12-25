@@ -103,3 +103,15 @@ test_that("a hierarchy with a single series works", {
   expect_identical(fit$taus[[1]], integer(0))
   expect_identical(dim(fit$ytilde), c(5L, 1L))
 })
+
+test_that("betas may be a function, and all strategies use it", {
+  set.seed(1)
+  Y <- toy_data()
+  f <- function(x) cp_penalty(x, multiplier = 4)
+  for (s in c("independent", "topdown", "bottomup", "coupled")) {
+    a <- fit_forecast(Y, toy_hierarchy(), h = 1, strategy = s, betas = f, base_model = "mean")
+    b <- fit_forecast(Y, toy_hierarchy(), h = 1, strategy = s, betas = apply(Y, 2, f), base_model = "mean")
+    expect_identical(a, b)
+    expect_true(coherence_ok(a$ytilde, toy_hierarchy()$S))
+  }
+})

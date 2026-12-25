@@ -4,8 +4,9 @@
 #'
 #' @param Y Numeric matrix with one column per series.
 #' @param levels Unused; kept for compatibility.
-#' @param betas Penalty per changepoint, one value per series. The default
-#'   is [cp_penalty()] applied to each series.
+#' @param betas Penalty per changepoint: one value per series, or a function that
+#'   computes it from a series. Default [cp_penalty()]. For autocorrelated data
+#'   use `function(x) cp_penalty(x, autocorrelation = TRUE)`.
 #' @param w Deprecated and ignored.
 #' @param cost `"mean"` or `"gaussian"` (mean and variance).
 #' @param min_seg_len Minimum segment length; see [detect_cp_window()].
@@ -32,6 +33,9 @@ detect_cp_independent <- function(Y, levels = NULL, betas = NULL, w = NULL,
 series_penalties <- function(Y, betas, cost) {
   if (is.null(betas)) {
     return(vapply(seq_len(ncol(Y)), function(j) cp_penalty(Y[, j], cost), numeric(1)))
+  }
+  if (is.function(betas)) {
+    betas <- vapply(seq_len(ncol(Y)), function(j) as.numeric(betas(Y[, j])), numeric(1))
   }
   if (length(betas) != ncol(Y)) {
     stop("`betas` must have one value per series.", call. = FALSE)

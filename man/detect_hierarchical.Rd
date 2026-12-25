@@ -49,7 +49,8 @@ detect_cp_topdown(
 
 \item{align_cap}{Distance beyond which misalignment costs no more.}
 
-\item{betas}{Penalty per changepoint for each series; default \code{\link[=cp_penalty]{cp_penalty()}}.}
+\item{betas}{Penalty per changepoint: one value per series, or a function; see
+\code{\link[=detect_cp_independent]{detect_cp_independent()}}.}
 
 \item{soft_inherit_window, soft_aggregate_window}{Largest distance to a guide
 changepoint when \code{inheritance = "soft"}.}
