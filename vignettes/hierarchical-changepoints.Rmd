@@ -13,7 +13,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height
 
 hierCP detects changepoints in hierarchical time series, forecasts each series
 from its last segment, and makes the forecasts coherent. It is under
-development; the limitations below matter in practice.
+development; the assumptions below matter in practice.
 
 ## Data
 
@@ -36,40 +36,66 @@ hier <- new_hierarchy(rbind(diag(3), 1), levels = c(1, 1, 1, 0),
 
 ## Detection
 
-The mean cost is a raw sum of squares, so the penalty must be proportional to
-the noise variance. A common choice is `2 * sigma^2 * log(n)`. Here the variance
-is estimated from first differences, assuming independent noise.
+The penalty per changepoint is by default `cp_penalty()`: 2.5 times the noise
+variance, estimated from first differences, times `log(n)`.
 
 ```{r detect}
-sigma2 <- apply(Y, 2, function(y) (mad(diff(y)) / sqrt(2))^2)
-betas <- 2 * sigma2 * log(n)
-detect_cp_independent(Y, betas = betas)
+detect_cp_independent(Y)
+apply(Y, 2, cp_penalty)
 ```
 
 ```{r plot}
-plot_series_cps(Y[, "A"], detect_cp_window(Y[, "A"], beta = betas["A"]), title = "Series A")
+plot_series_cps(Y[, "A"], detect_cp_window(Y[, "A"]), title = "Series A")
 ```
 
-The default penalty is `log(n)`, which gives frequent false changepoints. The
-top-down and bottom-up strategies are experimental.
+This assumes **independent noise around a constant level**. Autocorrelation,
+trend and seasonality cause false changepoints: with first-order autocorrelation
+0.3, about half of simulated series without changes gave at least one. Use larger
+`betas` for such data. See `?cp_penalty` for error rates.
+
+The top-down and bottom-up strategies favour changepoints near those already
+found in parents or children. With `inheritance = "strict"` only the same
+locations are allowed.
+
+```{r topdown}
+detect_cp_topdown(Y, hier)
+```
+
+A change can cancel in the total, so a strict top-down search can miss it:
+
+```{r cancel}
+sim <- sim_hier_data(Tn = 100, nb = 2, cps_bottom = list(50, 50),
+                     jumps = list(6, -6), seed = 1)
+hier2 <- new_hierarchy(sim$S, sim$levels, colnames(sim$Y))
+detect_cp_topdown(sim$Y, hier2)$B1
+detect_cp_topdown(sim$Y, hier2, inheritance = "strict")$B1
+```
 
 ## Forecasting
 
+By default bottom-level forecasts are summed. Other methods, here MinT with a
+shrinkage covariance estimate, also use forecasts of the upper series.
+
 ```{r forecast}
-fit <- fit_forecast(Y, hier, h = 3, strategy = "independent", betas = betas)
+fit <- fit_forecast(Y, hier, h = 3, reconciliation = "mint")
 fit$models
 fit$ytilde
-```
-
-By default bottom-level forecasts are summed. OLS reconciliation also uses the
-base forecasts of the upper series:
-
-```{r ols}
-ols <- fit_forecast(Y, hier, h = 3, strategy = "independent", betas = betas,
-                    reconciliation = "ols")
-ols$ytilde
-coherence_ok(ols$ytilde, hier$S)
+coherence_ok(fit$ytilde, hier$S)
 ```
 
 Other base models are available through `base_model` (`"mean"`, `"xgboost"`) and
 `n_star`, which enables the GM(1,1) grey model for short positive segments.
+
+With `reconciliation = "structured"`, autoregressions of the bottom series are
+fitted jointly while also penalising the errors of the upper series; see
+`?structured_fit`.
+
+## Evaluation
+
+`rolling_origin()` repeats every step, including detection, on growing training
+periods. One simulated data set, as here, does not show that a method is better.
+
+```{r evaluate}
+rolling_origin(Y, hier, h = 3, initial = 100, step = 5,
+               base_model = "mean")$accuracy
+```

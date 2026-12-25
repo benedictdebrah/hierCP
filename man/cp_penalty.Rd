@@ -30,13 +30,19 @@ cost does not depend on units.
 \details{
 The default multipliers (2.5 and 3) were chosen by simulation with
 independent Gaussian noise. The proportion of series without changes that
-gave a false changepoint was, for the mean cost, about 0.11 at \code{n = 50}, 0.06
-at 100 and 0.02 at 200; for the Gaussian cost with segments of at least 5,
-about 0.10 at 50 and 0.01 at 200.
+gave a false changepoint (1000 replicates; Gaussian cost with segments of at
+least 5) was:\tabular{lll}{
+   n \tab mean cost \tab Gaussian cost \cr
+   50 \tab 0.10 \tab 0.09 \cr
+   100 \tab 0.06 \tab 0.04 \cr
+   200 \tab 0.03 \tab 0.03 \cr
+   500 \tab 0.01 \tab 0.01 \cr
+}
 
-\strong{Positive autocorrelation invalidates these rates}: with first-order
-autocorrelation 0.3, most series without changes give a false changepoint.
-Use a larger multiplier for such data.
+
+\strong{Positive autocorrelation invalidates these rates.} With first-order
+autocorrelation 0.3 the mean cost gave false changepoints in about half of
+such series, and with 0.6 in over 90\%. Use a larger multiplier for such data.
 }
 \examples{
 set.seed(1)

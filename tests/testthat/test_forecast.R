@@ -40,3 +40,11 @@ test_that("residuals line up with the data", {
   ref <- forecast::auto.arima(y, stepwise = FALSE, approximation = TRUE)
   expect_equal(attr(fc, "residuals"), as.numeric(residuals(ref)))
 })
+
+test_that("arima_lastseg_forecast matches forecast and handles short segments", {
+  set.seed(1)
+  y <- as.numeric(arima.sim(list(ar = 0.8), 80))
+  fit <- forecast::auto.arima(y, stepwise = FALSE, approximation = TRUE)
+  expect_equal(arima_lastseg_forecast(y, 3), as.numeric(forecast::forecast(fit, h = 3)$mean))
+  expect_equal(arima_lastseg_forecast(c(1, 3), 2), c(2, 2))
+})

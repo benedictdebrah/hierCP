@@ -2,6 +2,8 @@
 
 This document separates what the current code computes from what a valid method should compute. Evidence for claims about the code is in [AUDIT.md](AUDIT.md).
 
+References below to "the current code" mean the original code (commit `9d9963a`). Implemented since: §3 (Phase 1); noise-scaled penalties, nearest-distance alignment, structured regularization for autoregressions, WLS and MinT, and training-data scaling of errors (Phase 2). Not implemented: §4.2 and §4.3.
+
 Status labels: **[Standard]** established result, cited. **[Derived]** argued here. **[Checked]** also tested numerically during the audit. **[Proposed]** new design, not yet implemented or evaluated.
 
 ## 1. Notation

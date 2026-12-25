@@ -17,7 +17,7 @@ sim <- sim_hier_data(Tn=80, nb=2)
 Y <- sim$Y; S <- sim$S; lev <- sim$levels
 hier <- new_hierarchy(S=S, levels=lev, series_names=colnames(Y))
 res <- fit_forecast(Y, hier, h=6, strategy="topdown")
-print(dim(res$yhatB))
+print(dim(res$ytilde))
 print(length(res$taus))
 
 # Test 2: XGBoost forecast

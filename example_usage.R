@@ -1,7 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # hierCP Full Test Script
 # Tests all simulation models from the proposal (A0-A3, B0-B4)
-# Series length: Tn = 200 (exercises all three forecasting branches)
+# Series length: Tn = 200. The proposal does not define these scenarios, so the
+# jump sizes (in noise standard deviations) are illustrative choices.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Load all package functions (for development/testing)
@@ -53,13 +54,6 @@ models_used <- sapply(seq_len(ncol(sim_a0$Y)), function(i) {
 cat("Forecast model used per series (expect full series for all):\n")
 print(models_used)
 
-# Basic accuracy check (MAE)
-if (exists("MASE")) {
-  cat("Basic accuracy check (MASE):\n")
-  # Would need actual future data for proper metrics
-  cat("MAE check would require holdout data\n")
-}
-
 plot_hierarchy(hier)
 # plot_series_cps(sim_a0$Y[, 1], res_a0$taus[[1]], title = "A0 - Series 1 (no CP)")
 
@@ -69,7 +63,8 @@ section("A1: Series with Changepoints")
 
 # Simulate data with changepoints in bottom series
 sim_a1 <- sim_hier_data(Tn = 200, nb = 3, 
-                       cps_bottom = list(c(100), c(80, 150), c(120)), 
+                       cps_bottom = list(c(100), c(80, 150), c(120)),
+                       jumps = list(3, c(3, -3), -3),
                        noise = 1)
 hier_a1 <- new_hierarchy(sim_a1$S, sim_a1$levels, series_names = colnames(sim_a1$Y))
 
@@ -77,7 +72,7 @@ res_a1_td <- fit_forecast(sim_a1$Y, hier_a1, h = 6, strategy = "topdown")
 res_a1_bu <- fit_forecast(sim_a1$Y, hier_a1, h = 6, strategy = "bottomup")
 
 cat("Simulated changepoint locations:\n")
-print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
+print(sim_a1$cps)
 
 cat("Detected (top-down):\n")
 print(lapply(res_a1_td$taus, function(x) x))
@@ -97,7 +92,7 @@ print(models_used_a1)
 res_a1_bu <- fit_forecast(sim_a1$Y, hier_a1, h = 6, strategy = "bottomup")
 
 cat("True changepoint locations:\n")
-print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
+print(sim_a1$cps)
 
 cat("Detected (top-down):\n")
 print(res_a1_td$taus)
@@ -125,7 +120,8 @@ section("A2: Large Changepoints (delta = 5)")
 
 # Simulate data with large changepoints
 sim_a2 <- sim_hier_data(Tn = 200, nb = 3, 
-                       cps_bottom = list(c(100), c(80, 150), c(120)), 
+                       cps_bottom = list(c(100), c(80, 150), c(120)),
+                       jumps = list(5, c(5, -5), -5),
                        noise = 1)
 hier_a2 <- new_hierarchy(sim_a2$S, sim_a2$levels, series_names = colnames(sim_a2$Y))
 
@@ -135,7 +131,7 @@ res_a2_ols  <- fit_forecast(sim_a2$Y, hier_a2, h = 6, strategy = "topdown",
                             reconciliation = "ols")
 
 cat("Simulated changepoint locations:\n")
-print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
+print(sim_a2$cps)
 
 cat("Detected (top-down):\n")
 print(lapply(res_a2_td$taus, function(x) x))
@@ -171,14 +167,15 @@ section("A3: Mixed Subtle and Large Changepoints")
 
 # Simulate data with mixed changepoints
 sim_a3 <- sim_hier_data(Tn = 200, nb = 3, 
-                       cps_bottom = list(c(100), c(80, 150), c(120)), 
+                       cps_bottom = list(c(100), c(80, 150), c(120)),
+                       jumps = list(1, c(5, -1), -5),
                        noise = 1)
 hier_a3 <- new_hierarchy(sim_a3$S, sim_a3$levels, series_names = colnames(sim_a3$Y))
 
 res_a3_td   <- fit_forecast(sim_a3$Y, hier_a3, h = 6, strategy = "topdown")
 
 cat("Simulated changepoints:\n")
-print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
+print(sim_a3$cps)
 
 cat("Detected (top-down):\n")
 print(lapply(res_a3_td$taus, function(x) x))
@@ -203,8 +200,7 @@ section("B0: No Changepoint Detection")
 sim_b0  <- sim_hier_data(Tn = 200, nb = 3, cps_bottom = list(c(), c(), c()), noise = 1)
 hier_b0 <- new_hierarchy(sim_b0$S, sim_b0$levels, series_names = colnames(sim_b0$Y))
 
-taus_ind <- detect_cp_independent(sim_b0$Y, sim_b0$levels,
-                                  betas = rep(1, ncol(sim_b0$Y)))
+taus_ind <- detect_cp_independent(sim_b0$Y)
 taus_td  <- detect_cp_topdown(sim_b0$Y, hier_b0)
 taus_bu  <- detect_cp_bottomup(sim_b0$Y, hier_b0)
 
@@ -218,17 +214,17 @@ section("B1: Magnitude and Direction Changes")
 
 # Simulate data with opposite direction changepoints
 sim_b1  <- sim_hier_data(Tn = 200, nb = 3, 
-                        cps_bottom = list(c(100), c(100), c()), 
+                        cps_bottom = list(c(100), c(100), c()),
+                        jumps = list(5, -5, c()),
                         noise = 1)
 hier_b1 <- new_hierarchy(sim_b1$S, sim_b1$levels, series_names = colnames(sim_b1$Y))
 
-taus_ind_b1 <- detect_cp_independent(sim_b1$Y, sim_b1$levels,
-                                     betas = rep(1, ncol(sim_b1$Y)))
+taus_ind_b1 <- detect_cp_independent(sim_b1$Y)
 taus_td_b1  <- detect_cp_topdown(sim_b1$Y, hier_b1)
 taus_bu_b1  <- detect_cp_bottomup(sim_b1$Y, hier_b1)
 
 cat("Simulated changepoints:\n")
-print(list(series1 = c(100), series2 = c(100)))
+print(sim_b1$cps)
 
 cat("Detected - independent:\n")
 print(taus_ind_b1)
@@ -258,7 +254,8 @@ section("B2: Subtle vs Bigger Changepoints")
 
 # Simulate data with mixed subtle and large changepoints
 sim_b2  <- sim_hier_data(Tn = 200, nb = 3, 
-                        cps_bottom = list(c(100), c(80), c(120)), 
+                        cps_bottom = list(c(100), c(80), c(120)),
+                        jumps = list(1, 5, 1),
                         noise = 1)
 hier_b2 <- new_hierarchy(sim_b2$S, sim_b2$levels, series_names = colnames(sim_b2$Y))
 
@@ -266,16 +263,16 @@ taus_td_b2 <- detect_cp_topdown(sim_b2$Y, hier_b2)
 taus_bu_b2 <- detect_cp_bottomup(sim_b2$Y, hier_b2)
 
 cat("Simulated changepoints:\n")
-print(list(series1 = c(100), series2 = c(80), series3 = c(120)))
+print(sim_b2$cps)
 
 cat("Detected - top-down:\n")
 print(taus_td_b2)
 cat("Detected - bottom-up:\n")
 print(taus_bu_b2)
 
-# Key check: large CPs detected at aggregate, small ones may only show at bottom
-cat("\nTop-level detection (expect large CP only):\n")
-print(taus_td_b2[[1]])
+# Small changes may be missed or misplaced at the top level
+cat("\nTop-level detection (small changes may be missed):\n")
+print(taus_td_b2[[which(sim_b2$levels == 0)]])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -283,7 +280,8 @@ section("B3: Only Subtle Changepoints")
 
 # Simulate data with only subtle changepoints
 sim_b3  <- sim_hier_data(Tn = 200, nb = 3, 
-                        cps_bottom = list(c(100), c(80, 150), c(120)), 
+                        cps_bottom = list(c(100), c(80, 150), c(120)),
+                        jumps = list(1, c(1, -1), 1),
                         noise = 1)
 hier_b3 <- new_hierarchy(sim_b3$S, sim_b3$levels, series_names = colnames(sim_b3$Y))
 
@@ -291,14 +289,14 @@ taus_td_b3 <- detect_cp_topdown(sim_b3$Y, hier_b3)
 taus_bu_b3 <- detect_cp_bottomup(sim_b3$Y, hier_b3)
 
 cat("Simulated changepoints:\n")
-print(list(series1 = c(100), series2 = c(80, 150), series3 = c(120)))
+print(sim_b3$cps)
 
 cat("Detected - top-down:\n")
 print(taus_td_b3)
 cat("Detected - bottom-up:\n")
 print(taus_bu_b3)
 
-cat("\nNote: subtle CPs may be missed at bottom but appear at aggregate level\n")
+cat("\nNote: changes of 1 standard deviation are often missed or misplaced\n")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -306,7 +304,8 @@ section("B4: Neighbourhood Changepoints")
 
 # Simulate data with close changepoints
 sim_b4  <- sim_hier_data(Tn = 200, nb = 3, 
-                        cps_bottom = list(c(95, 105), c(80, 85), c(120)), 
+                        cps_bottom = list(c(95, 105), c(80, 85), c(120)),
+                        jumps = list(c(4, 4), c(4, 4), 4),
                         noise = 1)
 hier_b4 <- new_hierarchy(sim_b4$S, sim_b4$levels, series_names = colnames(sim_b4$Y))
 
@@ -314,7 +313,7 @@ taus_td_b4 <- detect_cp_topdown(sim_b4$Y, hier_b4)
 taus_bu_b4 <- detect_cp_bottomup(sim_b4$Y, hier_b4)
 
 cat("Simulated changepoints (close together):\n")
-print(list(series1 = c(95, 105), series2 = c(80, 85), series3 = c(120)))
+print(sim_b4$cps)
 
 cat("Detected - top-down:\n")
 print(taus_td_b4)
@@ -338,15 +337,18 @@ sim_A0_bench <- function(Tn = 200, noise = 1) {
 }
 
 sim_A1_bench <- function(Tn = 200, noise = 1) {
-  sim_hier_data(Tn = Tn, nb = 3, cps_bottom = list(c(100), c(80, 150), c(120)), noise = noise)
+  sim_hier_data(Tn = Tn, nb = 3, cps_bottom = list(c(100), c(80, 150), c(120)),
+                jumps = list(3, c(3, -3), -3), noise = noise)
 }
 
 sim_A2_bench <- function(Tn = 200, noise = 1) {
-  sim_hier_data(Tn = Tn, nb = 3, cps_bottom = list(c(100), c(80, 150), c(120)), noise = noise)
+  sim_hier_data(Tn = Tn, nb = 3, cps_bottom = list(c(100), c(80, 150), c(120)),
+                jumps = list(5, c(5, -5), -5), noise = noise)
 }
 
 sim_A3_bench <- function(Tn = 200, noise = 1) {
-  sim_hier_data(Tn = Tn, nb = 3, cps_bottom = list(c(100), c(80, 150), c(120)), noise = noise)
+  sim_hier_data(Tn = Tn, nb = 3, cps_bottom = list(c(100), c(80, 150), c(120)),
+                jumps = list(1, c(5, -1), -5), noise = noise)
 }
 
 models_to_test <- list(
@@ -356,7 +358,7 @@ models_to_test <- list(
   A3 = sim_A3_bench
 )
 
-methods <- c("topdown", "bottomup")  # MinT is not implemented yet
+methods <- c("topdown", "bottomup")
 
 # Note: run_benchmark function may not exist, so we'll skip this for now
 # all_results <- lapply(names(models_to_test), function(model_name) {
@@ -385,11 +387,9 @@ cat("Benchmark functionality not implemented in current version\n")
 
 section("GM(1,1) Branch Test: CP at 90% of series")
 
-sim_gm <- sim_hier_data(Tn = 200, nb = 3, cps_bottom = list(c(180), c(), c()), noise = 1)
-
-# Manually force CP near end to create short segment
-short_seg_series <- sim_gm$Y[, 1]
-short_seg_series[181:200] <- short_seg_series[181:200] + 10
+sim_gm <- sim_hier_data(Tn = 200, nb = 3, cps_bottom = list(c(180), c(), c()),
+                        jumps = list(10, c(), c()),
+                        noise = 1)
 
 hier_gm <- new_hierarchy(sim_gm$S, sim_gm$levels)
 res_gm  <- fit_forecast(sim_gm$Y, hier_gm, h = 6, strategy = "topdown", n_star = 20)

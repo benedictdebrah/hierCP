@@ -8,13 +8,19 @@
 #'
 #' The default multipliers (2.5 and 3) were chosen by simulation with
 #' independent Gaussian noise. The proportion of series without changes that
-#' gave a false changepoint was, for the mean cost, about 0.11 at `n = 50`, 0.06
-#' at 100 and 0.02 at 200; for the Gaussian cost with segments of at least 5,
-#' about 0.10 at 50 and 0.01 at 200.
+#' gave a false changepoint (1000 replicates; Gaussian cost with segments of at
+#' least 5) was:
 #'
-#' **Positive autocorrelation invalidates these rates**: with first-order
-#' autocorrelation 0.3, most series without changes give a false changepoint.
-#' Use a larger multiplier for such data.
+#' | n | mean cost | Gaussian cost |
+#' |---|---|---|
+#' | 50 | 0.10 | 0.09 |
+#' | 100 | 0.06 | 0.04 |
+#' | 200 | 0.03 | 0.03 |
+#' | 500 | 0.01 | 0.01 |
+#'
+#' **Positive autocorrelation invalidates these rates.** With first-order
+#' autocorrelation 0.3 the mean cost gave false changepoints in about half of
+#' such series, and with 0.6 in over 90%. Use a larger multiplier for such data.
 #'
 #' @param x Numeric vector.
 #' @param cost `"mean"` or `"gaussian"`.

@@ -3,10 +3,10 @@
 Changepoint detection and coherent forecasting for hierarchical time series in R.
 
 > **Under development.** Version 0.1.0 contained errors that invalidate its
-> results; see [NEWS.md](NEWS.md) and [AUDIT.md](AUDIT.md). The core algorithms
-> have since been corrected and tested. The hierarchical detection strategies
-> and structured regularization are still being redesigned
-> ([DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)).
+> results; see [NEWS.md](NEWS.md) and [AUDIT.md](AUDIT.md). The algorithms have
+> since been corrected and tested. Whether the hierarchical strategies or
+> structured regularization improve forecasts has **not** been evaluated yet
+> ([DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), Phase 3).
 
 ## What it does
 
@@ -14,7 +14,10 @@ Changepoint detection and coherent forecasting for hierarchical time series in R
    partitioning with PELT pruning.
 2. Forecasts each series from the observations after its last changepoint, using
    ARIMA (default), the segment mean, XGBoost or GM(1,1).
-3. Makes forecasts coherent by bottom-up summation or OLS reconciliation.
+3. Makes forecasts coherent by bottom-up summation, OLS, WLS or MinT (shrinkage)
+   reconciliation, or by structured regularization.
+4. Evaluates forecasts by rolling origin, detecting changepoints again in each
+   training period.
 
 ## Installation
 
@@ -27,20 +30,14 @@ remotes::install_github("benedictdebrah/hierCP")
 
 ```r
 library(hierCP)
-set.seed(1)
-n <- 120
-bottom <- cbind(A = 20 + rnorm(n) + 4 * (seq_len(n) > 60),
-                B = 10 + rnorm(n))
-Y <- cbind(bottom, Total = rowSums(bottom))
-hier <- new_hierarchy(rbind(diag(2), 1), levels = c(1, 1, 0),
-                      series_names = colnames(Y))
+sim <- sim_hier_data(Tn = 120, nb = 3, seed = 1)
+hier <- new_hierarchy(sim$S, sim$levels, series_names = colnames(sim$Y))
 
-# Penalty proportional to the noise variance of each series
-sigma2 <- apply(Y, 2, function(y) (mad(diff(y)) / sqrt(2))^2)
-fit <- fit_forecast(Y, hier, h = 6, strategy = "independent",
-                    betas = 2 * sigma2 * log(n), reconciliation = "ols")
+fit <- fit_forecast(sim$Y, hier, h = 6, reconciliation = "mint")
 fit$taus
 fit$ytilde
+
+rolling_origin(sim$Y, hier, h = 6, initial = 90, reconciliation = "mint")$accuracy
 ```
 
 ## Main functions
@@ -48,25 +45,28 @@ fit$ytilde
 | Function | Purpose |
 |---|---|
 | `new_hierarchy()` | Define the hierarchy |
-| `detect_cp_window()` | Changepoints in one series |
-| `detect_cp_independent()` | Changepoints in every series separately |
-| `detect_cp_topdown()`, `detect_cp_bottomup()` | Hierarchical strategies (experimental) |
 | `fit_forecast()` | Detect, forecast and reconcile |
+| `rolling_origin()` | Out-of-sample evaluation |
+| `detect_cp_window()`, `detect_cp_independent()` | Changepoints in one series, or in every series separately |
+| `detect_cp_topdown()`, `detect_cp_bottomup()` | Changepoints guided by other levels of the hierarchy |
+| `cp_penalty()`, `noise_variance()` | Default penalty |
 | `base_forecast_last_segment()` | Forecast one segment |
 | `gm11_fit()`, `gm11_forecast()`, `arima_lastseg_forecast()`, `xgboost_forecast()` | Base models |
-| `reconcile()`, `reconcile_ols()`, `coherence_ok()` | Bottom-up and OLS reconciliation; coherence check |
-| `structured_fit()` | Shrinkage of bottom forecasts (under revision) |
-| `sim_hier_data()` | Simulated example data |
-| `MASE()`, `RMSSE()`, `AMSE()` | Scaled forecast errors |
+| `reconcile()`, `reconcile_ols()`, `reconcile_forecasts()`, `coherence_ok()` | Reconciliation and coherence check |
+| `structured_fit()` | Autoregressions fitted jointly with structured regularization |
+| `MASE()`, `RMSSE()`, `AMSE()`, `cp_accuracy()` | Forecast and detection accuracy |
+| `sim_hier_data()` | Simulated data |
 | `plot_hierarchy()`, `plot_series_cps()` | Plots |
 
 ## Known limitations
 
-- The default penalties ignore noise variance and give many false changepoints.
-  Set `betas` as in the example.
 - The detectors assume independent noise around a constant level within
-  segments. Trend, seasonality and autocorrelation cause false changepoints.
-- MinT reconciliation and prediction intervals are not implemented.
+  segments. **Autocorrelation, trend and seasonality cause false changepoints.**
+  With autocorrelation 0.3, about half of simulated series without changes gave
+  one. Raise the penalty with `betas` for such data.
+- Even with independent noise, about 10% of series of length 50 without changes
+  give a false changepoint, falling to 3% at length 200.
+- Prediction intervals are not implemented.
 
 ## Author
 

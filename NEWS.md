@@ -18,20 +18,42 @@ results were not valid (see `AUDIT.md` in the repository).
 * `xgboost_forecast()` used lags in the wrong order; any set of lags now works.
 * `reconcile_ols()` returned bottom-up forecasts. It now performs OLS
   reconciliation and **requires base forecasts of all series**.
-* `structured_fit()` no longer changes forecasts depending on data units.
+* The hierarchical strategies no longer penalise changepoints that agree with
+  those of a parent or child.
+* `coherence_ok()` uses a relative tolerance, so it no longer depends on units.
+* Invalid hierarchies, such as a summing matrix with the bottom series last, are
+  rejected. Unbalanced and grouped hierarchies work.
 
-## Changed defaults
+## Changed interface and defaults
 
+* The default penalty is `cp_penalty()`, proportional to the noise variance. It
+  was `log(n)`, or 1. A user-supplied cost function now needs `beta`.
+* The Gaussian cost uses segments of at least 5 observations by default.
+* `fit_forecast()`: the default strategy is `"independent"`. The result has
+  `base` (base forecasts), `models` and `lambda`. `weights` and `tune_lambda` are
+  gone.
+* `detect_cp_topdown()` and `detect_cp_bottomup()`: `eta` multiplies the noise
+  variance and the capped distance to the nearest guiding changepoint. The
+  factor that grew with the level is gone. `inheritance` is applied within the
+  optimisation, not afterwards.
+* `structured_fit()` is new: autoregressions of the bottom series are fitted
+  jointly, penalising the errors of upper series. It takes data, not forecasts.
+  The previous version had no effect with its default settings.
+* `MASE()`, `RMSSE()` and `AMSE()` need the training data in `train`.
+* `sim_hier_data()` no longer always gives the same data; use `seed`. It returns
+  the true `means` and `cps`.
 * ARIMA is the default model. GM(1,1) (`n_star`) and XGBoost (`base_model`) are
   optional, and 'xgboost' is a suggested package.
 
 ## New
 
-* `min_seg_len`, `betas` and `base_model` arguments; `models` in the result.
+* `reconcile_forecasts()`: bottom-up, OLS, WLS and MinT with shrinkage.
+* `rolling_origin()`, `cp_accuracy()`, `cp_penalty()`, `noise_variance()`.
+* Arguments `min_seg_len`, `betas`, `base_model`, `inheritance` and `align_cap`.
+* `sim_hier_data()` accepts jump sizes, any hierarchy, and correlated noise.
 
 ## Known limitations
 
-* Default penalties do not adjust for noise variance and give many false
-  changepoints. The top-down and bottom-up strategies are experimental.
-* `structured_fit()` has no effect with its default settings.
-* The simulator uses a fixed seed; scaled error metrics use evaluation data.
+* Autocorrelated noise, trend and seasonality cause false changepoints.
+* The benefit of the hierarchical strategies and of structured regularization
+  has not been evaluated.
