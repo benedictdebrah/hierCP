@@ -18,8 +18,8 @@ Done: version 0.2.0, `URL`/`BugReports`, references checked with DOIs, spelling 
 
 Left, in this order; steps 2 to 4 are for the maintainer:
 
-1. CI passes on all five configurations.
-2. Merge the branch into `main`. README links point to files on `main` and are broken until then.
+1. (Done 2026-12-25) CI passed on all five configurations.
+2. (Done 2026-12-25) Branch merged into `main`.
 3. Upload the package to win-builder (R-devel) and act on the emailed report. This also checks URLs and DOIs online.
 4. Confirm that the name `hierCP` is free on CRAN (a web search found no such package), complete `cran-comments.md`, submit, and confirm by email.
 
