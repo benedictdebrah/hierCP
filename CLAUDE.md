@@ -18,3 +18,5 @@ Read `memory/PROJECT_STATE.md` and `memory/NEXT_STEPS.md` before starting work.
   form, or an established package). Every bug fix gets a test that fails without it.
 - `NAMESPACE` and `man/` are generated: edit roxygen comments, then run
   `roxygen2::roxygenise(load_code = "source")`.
+- `README.md` is generated: edit `README.Rmd`, install the package, then run
+  `Rscript data-raw/build_readme.R`.

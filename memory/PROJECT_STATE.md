@@ -4,7 +4,7 @@ Updated 25 December 2026, at the end of Phase 4. Next actions: [NEXT_STEPS.md](N
 
 ## 0. Read this first
 
-- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one ended at `b3ae942` (Phase 4). Compare `git status -sb` with the remote. `main` holds only the original code; there is no pull request.
+- Branch `claude/amazing-allen-7ci0aq`. Each push needs the user's approval; the last approved one was merged into `main` as pull request 1 on 2026-12-25 (`1a6226f`). Compare `git status -sb` with the remote. `main` holds version 0.2.0; the original code is commit `9d9963a`.
 - Phases 0 to 4 are complete. Phase 5 (CRAN preparation) is approved; the local work is done and the remaining steps need the user (NEXT_STEPS §2).
 
 ## 1. Objective and requirements
